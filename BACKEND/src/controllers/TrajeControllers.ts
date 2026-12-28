@@ -53,12 +53,11 @@ export const crearTraje = async (req: Request, res: Response) => {
             msg: 'Traje y Log registrados con éxito',
             traje: nuevoTraje
         });
-    } catch (error: any) {
+    } catch (error) {
         console.error(error);
         res.status(500).json({
             ok: false,
-            msg: 'Error al crear el traje',
-            error: error.message
+            msg: 'Error al crear el traje'
         });
     }
 };
@@ -106,12 +105,11 @@ export const obtenerTrajes = async (req: Request, res: Response) => {
         } */
 
         res.json({ ok: true, trajes });
-    } catch (error: any) {
+    } catch (error) {
         console.error(error);
         res.status(500).json({
             ok: false,
-            msg: 'Error al obtener trajes con filtros',
-            error: error.message
+            msg: 'Error al obtener trajes con filtros'
         });
     }
 };
@@ -191,9 +189,13 @@ export const actualizarTraje = async (req: Request, res: Response) => {
 
         res.json({ ok: true, mensaje: 'Traje actualizado', traje });
     } catch (error) {
+        console.error('Error al actualizar el traje:', error);
         res.status(500).json({ ok: false, error: 'Error al actualizar' })
     }
 };
+
+// El estado no se edita desde acá: la baja tiene su propia ruta, que controla las reservas.
+const CAMPOS_EDITABLES = ['codigoEtiqueta', 'talle', 'color', 'categoria', 'cantidad', 'precioAlquilerBase'];
 
 export const actualizarParcialTraje = async (req: Request, res: Response) => {
     try {
@@ -202,17 +204,24 @@ export const actualizarParcialTraje = async (req: Request, res: Response) => {
 
         if (!traje) return res.status(404).json({ ok: false, mensaje: 'No existe el traje' });
 
-        // Solo actualizamos los campos que vienen en el body
-        await traje.update(req.body);
+        // Solo actualizamos los campos editables que vienen en el body
+        const cambios = Object.fromEntries(
+            Object.entries(req.body ?? {}).filter(([campo]) => CAMPOS_EDITABLES.includes(campo))
+        );
+        if (Object.keys(cambios).length === 0) {
+            return res.status(400).json({ ok: false, mensaje: 'No se envió ningún campo editable.' });
+        }
+        await traje.update(cambios);
 
         await Log.create({
             accion: 'ACTUALIZAR_PARCIAL_TRAJE',
             descripcion: `Se actualizaron algunos campos del traje con ID: ${id}`,
-            metadata: { trajeId: id, camposCambiados: Object.keys(req.body) }
+            metadata: { trajeId: id, camposCambiados: Object.keys(cambios) }
         });
 
         res.json({ ok: true, mensaje: 'Traje actualizado (parcial)', traje });
     } catch (error) {
+        console.error('Error al actualizar parcialmente el traje:', error);
         res.status(500).json({ ok: false, error: 'Error al actualizar parcialmente' })
     }
 
@@ -256,6 +265,7 @@ export const eliminarTraje = async (req: Request, res: Response) => {
 
         res.json({ ok: true, mensaje: 'Traje dado de baja correctamente' });
     } catch (error) {
+        console.error('Error al dar de baja el traje:', error);
         res.status(500).json({ ok: false, error: 'Error al dar de baja el traje' });
     }
 };

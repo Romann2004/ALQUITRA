@@ -89,7 +89,7 @@ describe('Login', () => {
 
         expect(mockedJwt.sign).toHaveBeenCalledWith(
             { id: 1, username: 'manuel' },
-            'CLAVE_SECRETA_SUPER_SEGURA',
+            process.env.JWT_SECRET,
             { expiresIn: '24h' }
         );
         expect(logCreateSpy).toHaveBeenCalledWith(expect.objectContaining({ accion: 'LOGIN_EXITOSO' }));
@@ -106,4 +106,15 @@ describe('Login', () => {
     // a la base de datos falla), debe caer al catch y responder 500 sin
     // filtrar el detalle del error.
     test('debería responder 500 si ocurre un error inesperado en el proceso', async () => {
-        findOneSpy = jest.spyOn(User, 'findOn
+        findOneSpy = jest.spyOn(User, 'findOne').mockRejectedValue(new Error('DB caída'));
+        jest.spyOn(console, 'error').mockImplementation(() => {});
+
+        const req = { body: { username: 'manuel', password: '1234' }, ip: '127.0.0.1' } as Request;
+        const res = mockResponse();
+
+        await Login(req, res);
+
+        expect(res.status).toHaveBeenCalledWith(500);
+        expect(res.json).toHaveBeenCalledWith({ ok: false, msg: 'Error en el servidor' });
+    });
+});

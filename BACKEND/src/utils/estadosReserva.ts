@@ -12,7 +12,7 @@
 //   TRAJES_PERDIDOS              -> hoy > (D+3)+1mes           (automático, si sigue RETIRADO)
 
 import { EstadoReserva } from '../models/Enums';
-import { normalizarFechaSoloDia, sumarDias, sumarMeses } from './fechas';
+import { hoyArgentina, normalizarFechaSoloDia, sumarDias, sumarMeses } from './fechas';
 
 export interface FechasClave {
   hoy: Date;
@@ -29,7 +29,7 @@ export interface FechasClave {
 export const calcularFechasClave = (
   fechaRetiro: string | Date,
   fechaDevolucion: string | Date,
-  hoy: Date = new Date()
+  hoy: Date = hoyArgentina()
 ): FechasClave => {
   const retiro = normalizarFechaSoloDia(fechaRetiro);
   const devolucion = normalizarFechaSoloDia(fechaDevolucion);
@@ -55,7 +55,7 @@ export const obtenerEstadosDisponibles = (
   estadoActual: EstadoReserva,
   fechaRetiro: string | Date,
   fechaDevolucion: string | Date,
-  hoy: Date = new Date()
+  hoy: Date = hoyArgentina()
 ): EstadoReserva[] => {
   const f = calcularFechasClave(fechaRetiro, fechaDevolucion, hoy);
   const disponibles: EstadoReserva[] = [];
@@ -87,7 +87,7 @@ export const esTransicionValida = (
   estadoNuevo: EstadoReserva,
   fechaRetiro: string | Date,
   fechaDevolucion: string | Date,
-  hoy: Date = new Date()
+  hoy: Date = hoyArgentina()
 ): boolean => {
   return obtenerEstadosDisponibles(estadoActual, fechaRetiro, fechaDevolucion, hoy).includes(estadoNuevo);
 };
@@ -106,7 +106,7 @@ export const determinarTransicionAutomatica = (
   estadoActual: EstadoReserva,
   fechaRetiro: string | Date,
   fechaDevolucion: string | Date,
-  hoy: Date = new Date()
+  hoy: Date = hoyArgentina()
 ): EstadoReserva | null => {
   const f = calcularFechasClave(fechaRetiro, fechaDevolucion, hoy);
 

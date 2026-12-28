@@ -1,124 +1,36 @@
-# Tests Unitarios — Backend (Alquitra)
+# Pruebas unitarias del backend
 
-Este documento resume todo lo que se agregó/modificó para tener tests unitarios en el backend, y explica cómo correrlos en cualquier computadora (por ejemplo, si un compañero clona el repo desde cero).
+26 archivos y 190 pruebas. No necesitan Docker ni `.env`: la base está simulada y las variables de prueba salen de `tests/entorno.ts`.
 
----
-
-## 1. Cómo usar los tests en otra computadora
-
-Parados en la carpeta `BACKEND/`, ejecutar en orden:
+## 1. Cómo correrlas
 
 ```bash
 cd BACKEND
 npm install
-npm test
+npm test                  # en UTC, como el servidor publicado
+npm run test:argentina    # las mismas, en hora argentina
+npm run tipos             # revisión de tipos, que las pruebas no hacen
+npm run test:cobertura
+npx jest tests/unit/ReservaController   # solo un grupo
 ```
 
-- `npm install` — instala todas las dependencias del `package.json`, incluidas las de testing (`jest`, `ts-jest`, `@types/jest`) que ya quedaron declaradas en el proyecto. No hace falta instalar nada manualmente aparte.
-- `npm test` — corre `jest` (así quedó definido el script `"test": "jest"` en `package.json`) y ejecuta automáticamente todos los archivos que matcheen `**/*.test.ts` dentro de `tests/`.
+## 2. Organización
 
-Comandos extra que pueden ser útiles:
+Un archivo por función, agrupados por módulo dentro de `tests/unit/`.
 
-```bash
-# Correr solo los tests de un controller puntual
-npx jest tests/unit/ReservaController
+## 3. Qué prueba cada grupo
 
-# Correr un archivo puntual
-npx jest tests/unit/ReservaController/postReserva.test.ts
-
-# Modo watch (re-corre los tests al guardar cambios)
-npx jest --watch
-
-# Ver el detalle de cada test (no solo el resumen por archivo)
-npx jest --verbose
-```
-
-No se necesita levantar la base de datos (PostgreSQL/Mongo) ni el `.env` para correr estos tests: son **tests unitarios puros**, todo lo que toca la base de datos está mockeado (ver sección 4).
-
----
-
-## 2. Qué se agregó al proyecto
-
-### Dependencias nuevas (`BACKEND/package.json`)
-
-Se agregaron como `devDependencies`:
-
-| Paquete | Para qué |
-|---|---|
-| `jest` | Framework de testing |
-| `ts-jest` | Permite que Jest entienda TypeScript directamente (sin compilar a mano) |
-| `@types/jest` | Tipado de las funciones globales de Jest (`describe`, `test`, `expect`, etc.) |
-
-También se cambió el script de test, que antes era un placeholder:
-
-```diff
-- "test": "echo \"Error: no test specified\" && exit 1",
-+ "test": "jest",
-```
-
-### Archivos de configuración nuevos
-
-- **`BACKEND/jest.config.js`** — configuración de Jest: usa el preset de `ts-jest`, busca los tests dentro de `tests/`, y matchea cualquier archivo `*.test.ts`.
-- **`BACKEND/tsconfig.test.json`** — configuración de TypeScript específica para los tests (extiende el `tsconfig.json` normal y le agrega los tipos de `jest`/`node`).
-- **`BACKEND/tests/tsconfig.json`** — configuración auxiliar de TS para la carpeta de tests.
-
-### Carpeta de tests (`BACKEND/tests/unit/`)
-
-Se crearon 24 archivos de test, organizados **un archivo por función/handler**, agrupados por controller:
-
-```
-tests/unit/
-├── AuthoControllers/
-│   ├── Login.test.ts
-│   └── registrarUsuario.test.ts
-├── ClienteController/
-│   ├── deleteCliente.test.ts
-│   ├── getClienteById.test.ts
-│   ├── getClientes.test.ts
-│   ├── patchCliente.test.ts
-│   ├── postCliente.test.ts
-│   └── putCliente.test.ts
-├── DashboardController/
-│   └── getDashboardStats.test.ts
-├── ReservaController/
-│   ├── ValidarEstadoEnum.test.ts
-│   ├── ValidarFechas.test.ts
-│   ├── ValidarSenia.test.ts
-│   ├── deleteReserva.test.ts
-│   ├── getReservas.test.ts
-│   ├── postReserva.test.ts
-│   ├── sincronizarEstadoTraje.test.ts
-│   ├── updateEstadoReserva.test.ts
-│   └── updateReserva.test.ts
-├── TrajeController/
-│   ├── actualizarParcialTraje.test.ts
-│   ├── actualizarTraje.test.ts
-│   ├── crearTraje.test.ts
-│   ├── eliminarTraje.test.ts
-│   └── obtenerTrajes.test.ts
-└── middlewares/
-    └── validateToken.test.ts
-```
-
-En total cubren: los 5 controllers (`ReservaController`, `AuthControllers`, `ClienteController`, `TrajeControllers`, `DashboardController`) y el middleware de autenticación (`validateToken`). Es decir, **todo `src/controllers` y `src/middlewares`** quedó con cobertura de tests unitarios.
-
----
-
-## 3. Qué prueba cada grupo de tests
-
-**AuthoControllers** — registro de usuario (hash de contraseña, log de éxito/fallo) y login (usuario inexistente, contraseña incorrecta, generación de JWT, error interno). Los 4 casos verifican que nunca se filtre si el usuario o la contraseña fue lo que falló (mismo mensaje de error genérico).
-
-**ClienteController** — los 6 endpoints del CRUD de clientes: alta con detección de DNI/Email duplicado y sanitización de datos, baja lógica (marca `activo: false`, no borra el registro), edición completa y parcial (con control de duplicados y conservación de los campos no enviados), y listado/búsqueda por ID excluyendo clientes inactivos.
-
-**TrajeController** — alta (siempre nace `DISPONIBLE`), búsqueda con filtros dinámicos (`Op.iLike` para texto parcial, match exacto para talle/estado), edición completa y parcial, y baja **con la validación de negocio de que no se puede borrar un traje con reservas pendientes o retiradas**.
-
-**ReservaController** — el más completo: valida seña (0-500), fechas (no en el pasado, devolución posterior al retiro), superposición de fechas para el mismo traje, y sobre todo la sincronización de estados entre `Reserva` y `Traje` (crear reserva → traje `RESERVADO`; retirar → `ALQUILADO`; completar/cancelar/borrar → `DISPONIBLE`).
-
-**DashboardController** — los conteos de stock (total/disponibles/alquilados), el histórico mensual de reservas para el gráfico, las últimas reservas, y el ranking de clientes frecuentes (incluyendo el caso de un cliente que ya no existe).
-
-**validateToken** — las 4 combinaciones de acceso: sin header, header mal formado, token inválido/expirado, y token válido.
-
----
+| Grupo | Qué cubre |
+| --- | --- |
+| AuthoControllers | Registro y login: contraseña cifrada, mismo mensaje si falla el usuario o la contraseña |
+| ClienteController | Alta con DNI o email repetido, edición, baja lógica y listado sin inactivos |
+| TrajeController | Alta, filtros, edición solo de campos permitidos y baja bloqueada con reservas en curso |
+| ReservaController | Seña, fechas, superposición, stock y cambios de estado |
+| DashboardController | Totales, histórico mensual, últimas reservas y clientes frecuentes |
+| middlewares | Sesión ausente, mal formada, vencida y válida |
+| rutas | Ninguna ruta privada responde sin sesión |
+| jobs | Revisión diaria de reservas |
+| utils | Fechas a las 21 h, el día 1 y a fin de mes, y estados de reserva |
 
 ## 4. Decisiones técnicas importantes (para quien mantenga estos tests)
 
@@ -135,7 +47,6 @@ Un test viejo (`ValidarFechas`) usaba una fecha fija como "fecha futura" y dejó
 
 ---
 
-## 5. Pendiente (fuera del alcance de este commit)
+## 5. Fuera del alcance
 
-- **Frontend**: los `.spec.ts` que genera Angular por defecto (`dashboard.spec.ts`, `cliente.spec.ts`, etc.) son boilerplate (`expect(component).toBeTruthy()`), no prueban comportamiento real. Si se quiere cobertura real del frontend, quedaría para un commit aparte (servicios, guard, interceptor).
-- **Tests de integración/e2e**: no se hicieron. Estos tests son unitarios puros (todo lo que toca base de datos está mockeado); no reemplazan probar la app end-to-end contra una base real.
+Estas pruebas no reemplazan probar la app contra una base real. Las del frontend corren con `npx ng test --watch=false` desde `frontend`.

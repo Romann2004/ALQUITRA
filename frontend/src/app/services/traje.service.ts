@@ -2,6 +2,7 @@ import { Injectable } from "@angular/core";
 import { HttpClient, HttpParams } from "@angular/common/http";
 import { Observable } from "rxjs";
 import { Traje } from "../models/traje.model";
+import { environment } from '../../environments/environment';
 
 // CAPA TÉCNICA: Definimos la forma de la respuesta del Backend
 interface RespuestaApiTrajes {
@@ -33,7 +34,7 @@ interface RespuestaDisponibilidadTraje {
     providedIn: 'root'
 })
 export class TrajeService {
-    private apiUrl = 'http://localhost:3000/api/trajes';
+    private apiUrl = `${environment.endpoint}api/trajes`;
 
     constructor(private http: HttpClient) { }
 

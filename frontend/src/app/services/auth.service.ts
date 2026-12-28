@@ -2,6 +2,7 @@ import { HttpClient } from "@angular/common/http";
 import { Injectable } from "@angular/core";
 import { Router } from "@angular/router";
 import { Observable, tap, BehaviorSubject } from "rxjs";
+import { environment } from '../../environments/environment';
 
 @Injectable({
     providedIn: 'root'
@@ -13,7 +14,7 @@ export class AuthService {
     // Esto es lo que los componentes van a "escuchar"
     isLoggedIn$ = this.loggedIn.asObservable();
 
-    private apiUrl = 'http://localhost:3000/api/auth';
+    private apiUrl = `${environment.endpoint}api/auth`;
 
     constructor(private http: HttpClient, private router: Router) { }
 

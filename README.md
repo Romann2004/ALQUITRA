@@ -43,25 +43,39 @@ ALQUITRA es una plataforma web integral "Full Stack" desarrollada para administr
    git clone https://github.com/Romann2004/ALQUITRA.git
    ```
 
-2. **Levantar Bases de Datos:**
+2. **Configurar las claves:** copiar `BACKEND/.env.example` como `BACKEND/.env` y completar los valores.
+
+3. **Crear las bases de datos** (solo la primera vez; después alcanza con `docker start postgres-alquiler mongo-alquiler`):
    ```bash
-   docker-compose up -d
+   docker compose --env-file BACKEND/.env up -d
    ```
 
-3. **Backend:**
+4. **Backend:**
    ```bash
-   cd backend
+   cd BACKEND
    npm install
+   npm run migrar          # crea o actualiza las tablas
+   npm run crear-usuario   # primer usuario
+   npm run datos-prueba    # opcional: datos inventados
    npm run dev
    ```
 
-4. **Frontend:**
+5. **Frontend:**
    ```bash
    cd frontend
    npm install
    npm run start
    ```
    *La aplicación estará disponible en `http://localhost:4200` y la API en `http://localhost:3000/api`.*
+
+## 🧪 Pruebas
+
+```bash
+cd BACKEND && npm test && npm run tipos
+cd frontend && npx ng test --watch=false && npx ng build
+```
+
+La publicación en internet se explica en [docs/despliegue.md](docs/despliegue.md) y los resultados de cada etapa, en [docs/evidencia](docs/evidencia).
 
 ---
 

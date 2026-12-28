@@ -1,0 +1,16 @@
+https://alquitra-app.vercel.app
+GET    /trajes                  sin sesión 401 | clave anterior 401
+POST   /trajes                  sin sesión 401 | clave anterior 401
+PATCH  /trajes/0                sin sesión 401 | clave anterior 401
+DELETE /trajes/0                sin sesión 401 | clave anterior 401
+GET    /clientes                sin sesión 401 | clave anterior 401
+POST   /clientes                sin sesión 401 | clave anterior 401
+DELETE /clientes/0              sin sesión 401 | clave anterior 401
+GET    /reservas                sin sesión 401 | clave anterior 401
+POST   /reservas                sin sesión 401 | clave anterior 401
+DELETE /reservas/0              sin sesión 401 | clave anterior 401
+GET    /dashboard/stats         sin sesión 401 | clave anterior 401
+POST   /auth/register           sin sesión 401 | clave anterior 401
+GET    /cron/revision-reservas  sin sesión 401 | clave anterior 401
+login 200 | X-Frame-Options DENY
+direcciones locales en la app: ninguna

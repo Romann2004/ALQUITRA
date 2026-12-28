@@ -36,13 +36,13 @@ describe('actualizarParcialTraje', () => {
     });
 
     // --- CASO 2: Actualización parcial exitosa ---
-    // Debe pasar el body completo tal cual a traje.update() (permite
-    // actualizar solo algunos campos) y loguear cuáles cambiaron.
+    // Debe actualizar solo los campos editables que vinieron y loguear cuáles
+    // cambiaron. El estado y el id no se pueden cambiar por esta vía.
     test('debería actualizar solo los campos enviados y registrar cuáles cambiaron', async () => {
         const updateMock = jest.fn().mockResolvedValue(true);
         findByPkSpy = jest.spyOn(Traje, 'findByPk').mockResolvedValue({ id: 1, update: updateMock } as any);
 
-        const req = { params: { id: '1' }, body: { color: 'Rojo' } } as unknown as Request;
+        const req = { params: { id: '1' }, body: { color: 'Rojo', estado: 'Baja', id: 99 } } as unknown as Request;
         const res = mockResponse();
 
         await actualizarParcialTraje(req, res);
@@ -59,7 +59,19 @@ describe('actualizarParcialTraje', () => {
         );
     });
 
-    // --- CASO 3: Error interno ---
+    // --- CASO 3: Nada para actualizar ---
+    test('debería responder 400 si no viene ningún campo editable', async () => {
+        const updateMock = jest.fn();
+        findByPkSpy = jest.spyOn(Traje, 'findByPk').mockResolvedValue({ id: 1, update: updateMock } as any);
+        const res = mockResponse();
+
+        await actualizarParcialTraje({ params: { id: '1' }, body: { estado: 'Baja' } } as unknown as Request, res);
+
+        expect(updateMock).not.toHaveBeenCalled();
+        expect(res.status).toHaveBeenCalledWith(400);
+    });
+
+    // --- CASO 4: Error interno ---
     test('debería responder 500 si ocurre un error inesperado', async () => {
         findByPkSpy = jest.spyOn(Traje, 'findByPk').mockRejectedValue(new Error('DB caída'));
 

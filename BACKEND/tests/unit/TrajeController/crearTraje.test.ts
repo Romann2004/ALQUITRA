@@ -17,6 +17,8 @@ describe('crearTraje', () => {
 
     beforeEach(() => {
         logCreateSpy = jest.spyOn(Log, 'create').mockResolvedValue({} as any);
+        // Por defecto, el código de etiqueta está libre
+        jest.spyOn(Traje, 'findOne').mockResolvedValue(null);
     });
 
     afterEach(() => {
@@ -49,6 +51,7 @@ describe('crearTraje', () => {
             talle: 'M',
             color: 'Negro',
             categoria: 'Smoking',
+            cantidad: 1, // valor por defecto si no se envía
             precioAlquilerBase: 100,
             estado: EstadoTraje.DISPONIBLE,
         });
@@ -59,9 +62,25 @@ describe('crearTraje', () => {
         );
     });
 
-    // --- CASO 2: Error interno ---
-    // Ej: código de etiqueta duplicado (constraint unique) u otro error de BD.
-    test('debería responder 500 con el mensaje de error si falla la creación', async () => {
+    // --- CASO 2: Código repetido ---
+    test.each([
+        ['Disponible', "El código 'ABC123' ya se encuentra registrado en un traje activo."],
+        ['Baja', "El código 'ABC123' ya pertenece a un traje que fue dado de baja del inventario. Por favor, utilizá un código nuevo."],
+    ])('debería responder 400 si el código es de un traje en estado %s', async (estado, msg) => {
+        jest.spyOn(Traje, 'findOne').mockResolvedValue({ id: 2, estado } as any);
+        createSpy = jest.spyOn(Traje, 'create');
+        const res = mockResponse();
+
+        await crearTraje({ body: { codigoEtiqueta: 'ABC123' } } as Request, res);
+
+        expect(createSpy).not.toHaveBeenCalled();
+        expect(res.status).toHaveBeenCalledWith(400);
+        expect(res.json).toHaveBeenCalledWith({ msg });
+    });
+
+    // --- CASO 3: Error interno ---
+    // El detalle queda en el servidor, no se le muestra a quien usa el sistema.
+    test('debería responder 500 sin el detalle interno si falla la creación', async () => {
         createSpy = jest.spyOn(Traje, 'create').mockRejectedValue(new Error('codigoEtiqueta ya existe'));
 
         const req = {
@@ -75,7 +94,6 @@ describe('crearTraje', () => {
         expect(res.json).toHaveBeenCalledWith({
             ok: false,
             msg: 'Error al crear el traje',
-            error: 'codigoEtiqueta ya existe',
         });
     });
 });

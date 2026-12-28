@@ -1,4 +1,4 @@
-import { Component, OnInit, TemplateRef, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, TemplateRef, ViewChild } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatSort } from '@angular/material/sort';
@@ -122,7 +122,8 @@ export class GestionTrajesComponent implements OnInit {
     private fb: FormBuilder,
     private trajeService: TrajeService,
     private alertService: AlertService,
-    private dialog: MatDialog
+    private dialog: MatDialog,
+    private cdr: ChangeDetectorRef
   ) {
     this.trajeForm = this.fb.group({
       codigoEtiqueta: ['', Validators.required],
@@ -230,6 +231,7 @@ export class GestionTrajesComponent implements OnInit {
             default: return item[property];
           }
         };
+        this.cdr.markForCheck(); // sin zone.js, la pantalla no se entera sola
       },
       error: (err) => console.error('Error al cargar trajes', err),
     });

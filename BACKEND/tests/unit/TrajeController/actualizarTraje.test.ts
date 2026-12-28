@@ -16,6 +16,8 @@ describe('actualizarTraje', () => {
 
     beforeEach(() => {
         logCreateSpy = jest.spyOn(Log, 'create').mockResolvedValue({} as any);
+        // Por defecto, ningún otro traje usa el mismo código
+        jest.spyOn(Traje, 'findOne').mockResolvedValue(null);
     });
 
     afterEach(() => {
@@ -42,7 +44,7 @@ describe('actualizarTraje', () => {
 
         const req = {
             params: { id: '1' },
-            body: { codigoEtiqueta: 'XYZ789', talle: 'L', color: 'Azul', categoria: 'Gala', precioAlquilerBase: 150 },
+            body: { codigoEtiqueta: 'XYZ789', talle: 'L', color: 'Azul', categoria: 'Gala', cantidad: 4, precioAlquilerBase: 150 },
         } as unknown as Request;
         const res = mockResponse();
 
@@ -53,6 +55,7 @@ describe('actualizarTraje', () => {
             talle: 'L',
             color: 'Azul',
             categoria: 'Gala',
+            cantidad: 4,
             precioAlquilerBase: 150,
         });
         expect(logCreateSpy).toHaveBeenCalledWith(expect.objectContaining({ accion: 'ACTUALIZAR_TRAJE' }));
@@ -61,7 +64,23 @@ describe('actualizarTraje', () => {
         );
     });
 
-    // --- CASO 3: Error interno ---
+    // --- CASO 3: Código usado por otro traje ---
+    test.each([
+        ['Disponible', "El código 'XYZ789' ya está siendo usado por otro traje activo."],
+        ['Baja', "El código 'XYZ789' ya pertenece a un traje que fue dado de baja. No podés usarlo."],
+    ])('debería responder 400 si el código es de otro traje en estado %s', async (estado, msg) => {
+        jest.spyOn(Traje, 'findOne').mockResolvedValue({ id: 2, estado } as any);
+        findByPkSpy = jest.spyOn(Traje, 'findByPk');
+        const res = mockResponse();
+
+        await actualizarTraje({ params: { id: '1' }, body: { codigoEtiqueta: 'XYZ789' } } as unknown as Request, res);
+
+        expect(findByPkSpy).not.toHaveBeenCalled();
+        expect(res.status).toHaveBeenCalledWith(400);
+        expect(res.json).toHaveBeenCalledWith({ msg });
+    });
+
+    // --- CASO 4: Error interno ---
     test('debería responder 500 si ocurre un error inesperado', async () => {
         findByPkSpy = jest.spyOn(Traje, 'findByPk').mockRejectedValue(new Error('DB caída'));
 

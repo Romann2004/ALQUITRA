@@ -16,16 +16,36 @@ export const normalizarFechaSoloDia = (fecha: string | Date): Date => {
   return new Date(anio, mes - 1, dia);
 };
 
+// El día de hoy en Argentina, aunque la computadora tenga configurada otra zona.
+export const hoyArgentina = (ahora: Date = new Date()): Date => {
+  // El formato en-CA devuelve AAAA-MM-DD
+  const dia = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Argentina/Buenos_Aires',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(ahora);
+  return normalizarFechaSoloDia(dia);
+};
+
+// AAAA-MM-DD: así viajan las fechas al backend, sin hora ni zona horaria.
+export const aFechaISO = (fecha: string | Date): string => {
+  const d = normalizarFechaSoloDia(fecha);
+  const mes = String(d.getMonth() + 1).padStart(2, '0');
+  const dia = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${mes}-${dia}`;
+};
+
 export const sumarDias = (fecha: Date, dias: number): Date => {
   const resultado = new Date(fecha);
   resultado.setDate(resultado.getDate() + dias);
   return resultado;
 };
 
-const sumarMeses = (fecha: Date, meses: number): Date => {
-  const resultado = new Date(fecha);
-  resultado.setMonth(resultado.getMonth() + meses);
-  return resultado;
+// Si el mes de destino es más corto, usa su último día (31/01 + 1 mes = 28/02).
+export const sumarMeses = (fecha: Date, meses: number): Date => {
+  const ultimoDia = new Date(fecha.getFullYear(), fecha.getMonth() + meses + 1, 0).getDate();
+  return new Date(fecha.getFullYear(), fecha.getMonth() + meses, Math.min(fecha.getDate(), ultimoDia));
 };
 
 export const ESTADOS_TERMINALES: EstadoReserva[] = [
@@ -40,7 +60,7 @@ export const obtenerEstadosDisponibles = (
   estadoActual: EstadoReserva,
   fechaRetiro: string | Date,
   fechaDevolucion: string | Date,
-  hoy: Date = new Date()
+  hoy: Date = hoyArgentina()
 ): EstadoReserva[] => {
   const retiro = normalizarFechaSoloDia(fechaRetiro);
   const devolucion = normalizarFechaSoloDia(fechaDevolucion);

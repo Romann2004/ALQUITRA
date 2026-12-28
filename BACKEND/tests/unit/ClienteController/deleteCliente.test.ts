@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { deleteCliente } from '../../../src/controllers/ClienteController';
 import Cliente from '../../../src/models/Cliente';
+import Reserva from '../../../src/models/Reserva';
 import { Log } from '../../../src/models/Log';
 
 const mockResponse = () => {
@@ -43,6 +44,7 @@ describe('deleteCliente', () => {
         findByPkSpy = jest.spyOn(Cliente, 'findByPk').mockResolvedValue(
             { id: 1, nombre: 'Manuel', activo: true, update: updateMock } as any
         );
+        jest.spyOn(Reserva, 'count').mockResolvedValue(0);
 
         const req = { params: { id: '1' } } as unknown as Request;
         const res = mockResponse();
@@ -56,7 +58,20 @@ describe('deleteCliente', () => {
         expect(res.json).toHaveBeenCalledWith({ msg: 'Cliente eliminado con éxito' });
     });
 
-    // --- CASO 3: Error interno ---
+    // --- CASO 3: Cliente con reservas activas ---
+    test('debería impedir el borrado si tiene reservas pendientes o trajes sin devolver', async () => {
+        const updateMock = jest.fn();
+        findByPkSpy = jest.spyOn(Cliente, 'findByPk').mockResolvedValue({ id: 1, activo: true, update: updateMock } as any);
+        jest.spyOn(Reserva, 'count').mockResolvedValue(1);
+        const res = mockResponse();
+
+        await deleteCliente({ params: { id: '1' } } as unknown as Request, res);
+
+        expect(updateMock).not.toHaveBeenCalled();
+        expect(res.status).toHaveBeenCalledWith(400);
+    });
+
+    // --- CASO 4: Error interno ---
     test('debería responder 500 si ocurre un error inesperado', async () => {
         findByPkSpy = jest.spyOn(Cliente, 'findByPk').mockRejectedValue(new Error('DB caída'));
 

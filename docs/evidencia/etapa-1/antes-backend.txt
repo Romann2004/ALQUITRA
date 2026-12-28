@@ -1,0 +1,39 @@
+FAIL tests/unit/ReservaController/postReserva.test.ts
+FAIL tests/unit/ReservaController/updateReserva.test.ts
+FAIL tests/unit/DashboardController/getDashboardStats.test.ts (7.403 s)
+FAIL tests/unit/ReservaController/deleteReserva.test.ts (8.702 s)
+FAIL tests/unit/AuthoControllers/Login.test.ts
+FAIL tests/unit/ClienteController/postCliente.test.ts (7.993 s)
+FAIL tests/unit/TrajeController/eliminarTraje.test.ts (8.168 s)
+FAIL tests/unit/TrajeController/obtenerTrajes.test.ts
+FAIL tests/unit/ReservaController/updateEstadoReserva.test.ts
+FAIL tests/unit/TrajeController/crearTraje.test.ts (10.84 s)
+FAIL tests/unit/AuthoControllers/registrarUsuario.test.ts
+FAIL tests/unit/TrajeController/actualizarTraje.test.ts (9.525 s)
+FAIL tests/unit/ReservaController/ValidarFechas.test.ts
+FAIL tests/unit/ReservaController/getReservas.test.ts
+FAIL tests/unit/ClienteController/deleteCliente.test.ts
+FAIL tests/unit/ReservaController/ValidarSenia.test.ts
+FAIL tests/unit/ReservaController/ValidarEstadoEnum.test.ts
+FAIL tests/unit/ReservaController/sincronizarEstadoTraje.test.ts
+FAIL tests/unit/ReservaController/postReserva.test.ts
+FAIL tests/unit/ReservaController/updateReserva.test.ts
+FAIL tests/unit/DashboardController/getDashboardStats.test.ts (7.403 s)
+FAIL tests/unit/ReservaController/deleteReserva.test.ts (8.702 s)
+FAIL tests/unit/AuthoControllers/Login.test.ts
+FAIL tests/unit/ClienteController/postCliente.test.ts (7.993 s)
+FAIL tests/unit/TrajeController/eliminarTraje.test.ts (8.168 s)
+FAIL tests/unit/TrajeController/obtenerTrajes.test.ts
+FAIL tests/unit/ReservaController/updateEstadoReserva.test.ts
+FAIL tests/unit/TrajeController/crearTraje.test.ts (10.84 s)
+FAIL tests/unit/AuthoControllers/registrarUsuario.test.ts
+FAIL tests/unit/TrajeController/actualizarTraje.test.ts (9.525 s)
+FAIL tests/unit/ReservaController/ValidarFechas.test.ts
+FAIL tests/unit/ReservaController/getReservas.test.ts
+FAIL tests/unit/ClienteController/deleteCliente.test.ts
+FAIL tests/unit/ReservaController/ValidarSenia.test.ts
+FAIL tests/unit/ReservaController/ValidarEstadoEnum.test.ts
+FAIL tests/unit/ReservaController/sincronizarEstadoTraje.test.ts
+Test Suites: 18 failed, 6 passed, 24 total
+Tests:       17 failed, 39 passed, 56 total
+Time:        87.672 s

@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
+import { env } from '../config/env';
 
 const validateToken = (req: Request, res: Response, next: NextFunction) => {
     const headerToken = req.headers['authorization'];
@@ -9,7 +10,7 @@ const validateToken = (req: Request, res: Response, next: NextFunction) => {
         try {
             const bearerToken = headerToken.slice(7); // Elimina 'Bearer ' para obtener solo el token
             
-            jwt.verify(bearerToken, 'CLAVE_SECRETA_SUPER_SEGURA');
+            jwt.verify(bearerToken, env.jwtSecret, { algorithms: ['HS256'] });
 
             next(); // El token es válido, puede pasar al controlador            
         } catch (error) {

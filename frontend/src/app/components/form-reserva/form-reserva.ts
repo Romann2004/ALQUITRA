@@ -7,7 +7,7 @@ import { TrajeService } from '../../services/traje.service';
 import { Cliente } from '../../services/cliente';
 import { AlertService } from '../../services/alert.service';
 import { EstadoReserva } from '../../models/reserva.model';
-import { ESTADOS_TERMINALES, obtenerEstadosDisponibles, normalizarFechaSoloDia, sumarDias } from '../../models/estados-reserva.util';
+import { ESTADOS_TERMINALES, obtenerEstadosDisponibles, normalizarFechaSoloDia, sumarDias, hoyArgentina, aFechaISO } from '../../models/estados-reserva.util';
 
 @Component({
   selector: 'app-form-reserva',
@@ -54,9 +54,7 @@ export class FormReserva implements OnInit {
   }
 
   ngOnInit() {
-    const hoy = new Date();
-    hoy.setHours(0, 0, 0, 0);
-    this.fechaMinima = hoy;
+    this.fechaMinima = hoyArgentina();
     // Cargamos listas y al terminar intentamos parchear
     this._clienteService.getClientes().subscribe(res => {
       this.listClientes = Array.isArray(res) ? res : (res.clientes || []);
@@ -91,7 +89,7 @@ export class FormReserva implements OnInit {
       } else {
         // PENDIENTE: la fecha de retiro se congela apenas llega (o pasa) el día pactado.
         // El resto de los campos sigue editable con las reglas de siempre.
-        const hoy = normalizarFechaSoloDia(new Date());
+        const hoy = hoyArgentina();
         const retiro = normalizarFechaSoloDia(this.data.fechaRetiro);
         if (hoy >= retiro) {
           this.fechaRetiroBloqueada = true;
@@ -114,25 +112,26 @@ export class FormReserva implements OnInit {
   verificarParcheo() {
     if (this.data && this.listClientes.length > 0 && this.listTrajes.length > 0) {
 
-      // Función auxiliar para arreglar el desfase de zona horaria
-      const corregirFecha = (fechaInput: any) => {
-        const d = new Date(fechaInput);
-        // Sumamos el desafase de la zona horaria local en minutos
-        d.setMinutes(d.getMinutes() + d.getTimezoneOffset());
-        return d;
-      };
-
       this.form.patchValue({
         clienteId: this.data.clienteId,
         trajeId: this.data.trajeId,
         cantidad: this.data.cantidad,
-        fechaRetiro: corregirFecha(this.data.fechaRetiro),
-        fechaDevolucion: corregirFecha(this.data.fechaDevolucion),
+        fechaRetiro: normalizarFechaSoloDia(this.data.fechaRetiro),
+        fechaDevolucion: normalizarFechaSoloDia(this.data.fechaDevolucion),
         senia: this.data.senia,
       });
 
       this.cdr.detectChanges();
     }  
+  }
+
+  private datosParaEnviar() {
+    const datos = this.form.getRawValue();
+    return {
+      ...datos,
+      fechaRetiro: aFechaISO(datos.fechaRetiro),
+      fechaDevolucion: aFechaISO(datos.fechaDevolucion),
+    };
   }
 
   guardar() {
@@ -146,7 +145,7 @@ export class FormReserva implements OnInit {
         return;
       }
 
-      this._reservaService.addReserva(this.form.getRawValue()).subscribe({
+      this._reservaService.addReserva(this.datosParaEnviar()).subscribe({
         next: () => {
           this.mostrarMensaje('Reserva creada con éxito');
           this.dialogRef.close(true);
@@ -177,7 +176,7 @@ export class FormReserva implements OnInit {
         this.mostrarMensaje('Revisá los campos, hay errores de validación.', true);
         return;
       }
-      operaciones.push(this._reservaService.updateReserva(this.data.id, this.form.getRawValue()));
+      operaciones.push(this._reservaService.updateReserva(this.data.id, this.datosParaEnviar()));
     }
 
     if (cambiaEstado) {

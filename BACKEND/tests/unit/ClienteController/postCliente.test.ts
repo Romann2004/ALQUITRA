@@ -38,7 +38,7 @@ describe('postCliente', () => {
     // --- CASO 2: DNI duplicado ---
     test('debería responder 400 indicando DNI duplicado si el DNI ya existe', async () => {
         findOneSpy = jest.spyOn(Cliente, 'findOne').mockResolvedValue(
-            { id: 1, dni: '12345678', email: 'otro@mail.com' } as any
+            { id: 1, dni: '12345678', email: 'otro@mail.com', activo: true } as any
         );
 
         const req = {
@@ -50,14 +50,14 @@ describe('postCliente', () => {
 
         expect(res.status).toHaveBeenCalledWith(400);
         expect(res.json).toHaveBeenCalledWith({
-            msg: 'El DNI ingresado ya se encuentra registrado en el sistema.',
+            msg: 'El DNI ingresado ya se encuentra registrado en un cliente activo del sistema.',
         });
     });
 
     // --- CASO 3: Email duplicado ---
     test('debería responder 400 indicando Email duplicado si el email ya existe', async () => {
         findOneSpy = jest.spyOn(Cliente, 'findOne').mockResolvedValue(
-            { id: 1, dni: '00000000', email: 'repetido@mail.com' } as any
+            { id: 1, dni: '00000000', email: 'repetido@mail.com', activo: true } as any
         );
 
         const req = {
@@ -69,11 +69,28 @@ describe('postCliente', () => {
 
         expect(res.status).toHaveBeenCalledWith(400);
         expect(res.json).toHaveBeenCalledWith({
-            msg: 'El Email ingresado ya se encuentra registrado en el sistema.',
+            msg: 'El Email ingresado ya se encuentra registrado en un cliente activo del sistema.',
         });
     });
 
-    // --- CASO 4: Creación exitosa ---
+    // --- CASO 4: Cliente dado de baja que vuelve ---
+    // Se reactiva el registro existente en lugar de crear otro con el mismo DNI.
+    test('debería reactivar al cliente si estaba dado de baja', async () => {
+        const updateMock = jest.fn().mockResolvedValue(true);
+        findOneSpy = jest.spyOn(Cliente, 'findOne').mockResolvedValue(
+            { id: 1, dni: '12345678', activo: false, update: updateMock } as any
+        );
+        createSpy = jest.spyOn(Cliente, 'create');
+        const res = mockResponse();
+
+        await postCliente({ body: { nombre: 'Manuel', dni: '12345678', email: 'm@mail.com', telefono: '123' } } as Request, res);
+
+        expect(createSpy).not.toHaveBeenCalled();
+        expect(updateMock).toHaveBeenCalledWith(expect.objectContaining({ nombre: 'Manuel', activo: true }));
+        expect(logCreateSpy).toHaveBeenCalledWith(expect.objectContaining({ accion: 'REACTIVAR_CLIENTE' }));
+    });
+
+    // --- CASO 5: Creación exitosa ---
     // Verifica que los datos se sanitizan (trim y email en minúsculas), que
     // el cliente nace activo, y que se registra el log correspondiente.
     test('debería crear el cliente con los datos sanitizados y registrar el log', async () => {
@@ -107,7 +124,7 @@ describe('postCliente', () => {
         );
     });
 
-    // --- CASO 5: Error interno ---
+    // --- CASO 6: Error interno ---
     test('debería responder 500 si falla la creación del cliente', async () => {
         findOneSpy = jest.spyOn(Cliente, 'findOne').mockResolvedValue(null);
         createSpy = jest.spyOn(Cliente, 'create').mockRejectedValue(new Error('DB caída'));

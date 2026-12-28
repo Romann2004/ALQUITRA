@@ -1,0 +1,16 @@
+❯ Building...
+✔ Building...
+Initial chunk files | Names              |  Raw size | Estimated transfer size
+main-RSSCF5A6.js    | main               | 720.50 kB |               132.62 kB
+chunk-5ZJKIM3O.js   | -                  | 519.93 kB |               124.51 kB
+styles-JCHEJ6OT.css | styles             | 114.16 kB |                 9.51 kB
+chunk-C6Q5SG76.js   | -                  |   1.07 kB |               468 bytes
+                    | Initial total      |   1.36 MB |               267.11 kB
+Lazy chunk files    | Names              |  Raw size | Estimated transfer size
+chunk-5Y3JHIBU.js   | apexcharts-ssr-esm | 559.56 kB |               125.92 kB
+chunk-SA3ECDQQ.js   | apexcharts-esm     | 554.23 kB |               124.54 kB
+chunk-CJWYN65U.js   | core-esm           | 362.52 kB |                84.33 kB
+chunk-3V2PHR72.js   | dashboard-module   |  23.80 kB |                 6.16 kB
+Application bundle generation complete. [29.730 seconds] - 2026-12-28T18:55:24.698Z
+▲ [WARNING] src/app/components/dashboard/dashboard.css exceeded maximum budget. Budget 4.00 kB was not met by 2.89 kB with a total of 6.89 kB.
+Output location: (ruta)

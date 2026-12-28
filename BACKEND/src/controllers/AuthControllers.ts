@@ -3,9 +3,15 @@ import * as bcrypt from 'bcrypt'; // Importación correcta para TS
 import User from '../models/Users';
 import { Log } from '../models/Log';
 import * as jwt from 'jsonwebtoken';
+import { env } from '../config/env';
+import { validarCredenciales } from '../utils/credenciales';
 
 export const registrarUsuario = async (req: Request, res: Response) => {
     const { username, password } = req.body;
+
+    const errorCredenciales = validarCredenciales(username, password);
+    if (errorCredenciales) return res.status(400).json({ ok: false, msg: errorCredenciales });
+
     try {
       //Encriptamos la contraseña (10 es el nivel de seguridad)
       const hashedPassword = await bcrypt.hash(password, 10);
@@ -68,7 +74,7 @@ export const Login = async (req: Request, res: Response) => {
       // Generar JWT
       const token = jwt.sign(
         { id: user.id, username: user.username },
-        'CLAVE_SECRETA_SUPER_SEGURA',
+        env.jwtSecret,
         { expiresIn: '24h' }  // El token expira en 24 horas
       );
       
@@ -88,6 +94,7 @@ export const Login = async (req: Request, res: Response) => {
       });
 
     } catch (error) {
+        console.error('Error en el login:', error);
         res.status(500).json({ ok: false, msg: 'Error en el servidor' });
     } 
 };

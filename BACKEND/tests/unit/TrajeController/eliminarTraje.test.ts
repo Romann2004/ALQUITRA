@@ -3,6 +3,7 @@ import { eliminarTraje } from '../../../src/controllers/TrajeControllers';
 import { Traje } from '../../../src/models/Traje';
 import Reserva from '../../../src/models/Reserva';
 import { Log } from '../../../src/models/Log';
+import { EstadoTraje } from '../../../src/models/Enums';
 
 // IMPORTANTE: no usamos jest.mock('.../Traje') ni jest.mock('.../Reserva')
 // porque TrajeControllers.ts importa Reserva.ts, y ese archivo define las
@@ -46,11 +47,11 @@ describe('eliminarTraje', () => {
 
     // --- CASO 2: Traje con reservas activas ---
     // No debe permitir borrar un traje que tiene reservas PENDIENTE o
-    // RETIRADO asociadas (destroy no debe llamarse).
+    // RETIRADO asociadas (no debe cambiar su estado).
     test('debería impedir el borrado si el traje tiene reservas pendientes o retiradas', async () => {
-        const destroyMock = jest.fn();
+        const updateMock = jest.fn();
         findByPkSpy = jest.spyOn(Traje, 'findByPk').mockResolvedValue(
-            { id: 1, codigoEtiqueta: 'ABC123', destroy: destroyMock } as any
+            { id: 1, codigoEtiqueta: 'ABC123', update: updateMock } as any
         );
         countSpy = jest.spyOn(Reserva, 'count').mockResolvedValue(2);
 
@@ -59,7 +60,7 @@ describe('eliminarTraje', () => {
 
         await eliminarTraje(req, res);
 
-        expect(destroyMock).not.toHaveBeenCalled();
+        expect(updateMock).not.toHaveBeenCalled();
         expect(res.status).toHaveBeenCalledWith(400);
         expect(res.json).toHaveBeenCalledWith({
             ok: false,
@@ -68,11 +69,12 @@ describe('eliminarTraje', () => {
     });
 
     // --- CASO 3: Borrado exitoso ---
-    // Sin reservas activas, debe destruir el registro y loguear la acción.
-    test('debería eliminar el traje si no tiene reservas activas', async () => {
-        const destroyMock = jest.fn().mockResolvedValue(true);
+    // Sin reservas activas, pasa a estado Baja (no se borra el registro) y se
+    // loguea la acción.
+    test('debería dar de baja el traje si no tiene reservas activas', async () => {
+        const updateMock = jest.fn().mockResolvedValue(true);
         findByPkSpy = jest.spyOn(Traje, 'findByPk').mockResolvedValue(
-            { id: 1, codigoEtiqueta: 'ABC123', destroy: destroyMock } as any
+            { id: 1, codigoEtiqueta: 'ABC123', update: updateMock } as any
         );
         countSpy = jest.spyOn(Reserva, 'count').mockResolvedValue(0);
 
@@ -81,9 +83,9 @@ describe('eliminarTraje', () => {
 
         await eliminarTraje(req, res);
 
-        expect(destroyMock).toHaveBeenCalled();
-        expect(logCreateSpy).toHaveBeenCalledWith(expect.objectContaining({ accion: 'ELIMINAR_TRAJE' }));
-        expect(res.json).toHaveBeenCalledWith({ ok: true, mensaje: 'Traje eliminado correctamente' });
+        expect(updateMock).toHaveBeenCalledWith({ estado: EstadoTraje.BAJA });
+        expect(logCreateSpy).toHaveBeenCalledWith(expect.objectContaining({ accion: 'ELIMINAR_TRAJE_LÓGICO' }));
+        expect(res.json).toHaveBeenCalledWith({ ok: true, mensaje: 'Traje dado de baja correctamente' });
     });
 
     // --- CASO 4: Error interno ---
@@ -96,6 +98,6 @@ describe('eliminarTraje', () => {
         await eliminarTraje(req, res);
 
         expect(res.status).toHaveBeenCalledWith(500);
-        expect(res.json).toHaveBeenCalledWith({ ok: false, error: 'Error al eliminar' });
+        expect(res.json).toHaveBeenCalledWith({ ok: false, error: 'Error al dar de baja el traje' });
     });
 });

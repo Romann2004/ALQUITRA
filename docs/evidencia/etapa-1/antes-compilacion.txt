@@ -1,0 +1,24 @@
+An unhandled exception occurred: The frontend/src\environments\environment.prod.ts path in file replacements does not exist.
+See "(ruta) for further details.
+exit 127
+--- Con environment.prod.ts agregado ---
+❯ Building...
+✔ Building...
+Initial chunk files | Names              |  Raw size | Estimated transfer size
+main-54NX4HRQ.js    | main               |   1.27 MB |               255.12 kB
+styles-V4K22CFO.css | styles             | 121.35 kB |                 9.97 kB
+chunk-C6Q5SG76.js   | -                  |   1.07 kB |               468 bytes
+                    | Initial total      |   1.39 MB |               265.56 kB
+Lazy chunk files    | Names              |  Raw size | Estimated transfer size
+chunk-2QPUVXIG.js   | apexcharts-ssr-esm | 559.56 kB |               125.92 kB
+chunk-4AOSHPMH.js   | apexcharts-esm     | 554.23 kB |               124.54 kB
+chunk-PUDXBAPA.js   | core-esm           | 362.52 kB |                84.33 kB
+Application bundle generation failed. [44.190 seconds] - 2026-12-28T16:10:28.864Z
+▲ [WARNING] bundle initial exceeded maximum budget. Budget 500.00 kB was not met by 889.40 kB with a total of 1.39 MB.
+▲ [WARNING] css-inline-fonts:https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap exceeded maximum budget. Budget 4.00 kB was not met by 10.07 kB with a total of 14.07 kB.
+▲ [WARNING] Module 'sweetalert2' used by 'src/app/services/alert.service.ts' is not ESM
+  CommonJS or AMD dependencies can cause optimization bailouts.
+  For more information see: https://angular.dev/tools/cli/build#configuring-commonjs-dependencies
+X [ERROR] bundle initial exceeded maximum budget. Budget 1.00 MB was not met by 389.40 kB with a total of 1.39 MB.
+X [ERROR] css-inline-fonts:https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap exceeded maximum budget. Budget 8.00 kB was not met by 6.07 kB with a total of 14.07 kB.
+exit 1

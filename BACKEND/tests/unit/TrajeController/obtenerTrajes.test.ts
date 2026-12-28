@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { Op } from 'sequelize';
 import { obtenerTrajes } from '../../../src/controllers/TrajeControllers';
 import { Traje } from '../../../src/models/Traje';
+import { EstadoTraje } from '../../../src/models/Enums';
 
 const mockResponse = () => {
     const res: any = {};
@@ -18,7 +19,7 @@ describe('obtenerTrajes', () => {
     });
 
     // --- CASO 1: Sin filtros ---
-    // Si no viene ningún query param, el where debe quedar vacío (trae todo).
+    // Si no viene ningún query param, trae todos menos los dados de baja.
     test('debería traer todos los trajes cuando no se envían filtros', async () => {
         findAllSpy = jest.spyOn(Traje, 'findAll').mockResolvedValue([{ id: 1 }] as any);
 
@@ -27,7 +28,7 @@ describe('obtenerTrajes', () => {
 
         await obtenerTrajes(req, res);
 
-        expect(findAllSpy).toHaveBeenCalledWith({ where: {}, order: [['id', 'ASC']] });
+        expect(findAllSpy).toHaveBeenCalledWith({ where: { estado: { [Op.ne]: EstadoTraje.BAJA } }, order: [['id', 'ASC']] });
         expect(res.json).toHaveBeenCalledWith({ ok: true, trajes: [{ id: 1 }] });
     });
 
@@ -66,11 +67,11 @@ describe('obtenerTrajes', () => {
 
         await obtenerTrajes(req, res);
 
-        expect(findAllSpy).toHaveBeenCalledWith({ where: { talle: 'S' }, order: [['id', 'ASC']] });
+        expect(findAllSpy).toHaveBeenCalledWith({ where: { estado: { [Op.ne]: EstadoTraje.BAJA }, talle: 'S' }, order: [['id', 'ASC']] });
     });
 
     // --- CASO 4: Error interno ---
-    test('debería responder 500 con el mensaje de error si falla la consulta', async () => {
+    test('debería responder 500 sin el detalle interno si falla la consulta', async () => {
         findAllSpy = jest.spyOn(Traje, 'findAll').mockRejectedValue(new Error('DB caída'));
 
         const req = { query: {} } as unknown as Request;
@@ -82,7 +83,6 @@ describe('obtenerTrajes', () => {
         expect(res.json).toHaveBeenCalledWith({
             ok: false,
             msg: 'Error al obtener trajes con filtros',
-            error: 'DB caída',
         });
     });
 });

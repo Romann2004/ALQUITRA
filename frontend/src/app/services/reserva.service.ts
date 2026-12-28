@@ -43,7 +43,7 @@ export class ReservaService {
     return this.http.get<ReservasPaginadas>(`${this.myAppUrl}${this.myApiUrl}`, { params: httpParams });
   }
 
-  addReserva(reserva: Reserva): Observable<any> {
+  addReserva(reserva: any): Observable<any> {
     return this.http.post<Reserva>(`${this.myAppUrl}${this.myApiUrl}`, reserva);
   }
 

@@ -5,8 +5,8 @@
             "jest",
             "node"
         ],
-        "ignoreDeprecations": "6.0",
-        "rootDir": "."
+        "rootDir": ".",
+        "isolatedModules": true
     },
     "include": [
         "src/**/*",

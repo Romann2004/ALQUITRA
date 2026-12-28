@@ -1,77 +1,51 @@
 import express from 'express';
 import cors from 'cors';
-import cron from 'node-cron';
-import { sequelize, connectMongo } from './config/db';
+import path from 'path';
+import { env } from './config/env';
+import validateToken from './middlewares/validateToken';
+import validarCron from './middlewares/validarCron';
+import conectarBases from './middlewares/conectarBases';
+import { Login } from './controllers/AuthControllers';
+import { ejecutarRevisionReservas } from './controllers/CronController';
 import TrajeRoutes from './routes/TrajeRoutes';
 import authRoutes from './routes/AuthRoutes';
 import dashboardRoutes from './routes/DashboardRoutes';
 import routerClientes from './routes/ClienteRoutes';
 import ReservaRoutes from './routes/ReservaRoutes';
-import swaggerUi from 'swagger-ui-express';
-import YAML from 'yamljs';
-import path from 'path';
-import { revisarTransicionesAutomaticas } from './jobs/revisionAutomaticaReservas';
 
-// Configuración inicial
+// Este archivo solo arma la aplicación: es lo que usan Vercel y las pruebas.
+// En local, el puerto y la tarea diaria los maneja arranque.ts.
 const app = express();
-const PORT = process.env.PORT || 3000;
 
-// Middlewares
 app.use(express.json());
-app.use(cors());
-app.use('/api/trajes', TrajeRoutes);
-app.use('/api/auth', authRoutes);
-app.use('/api/dashboard', dashboardRoutes);
-app.use('/api/clientes', routerClientes);
-app.use('/api/reservas', ReservaRoutes);
+app.use(cors({ origin: env.origenesPermitidos }));
 
-// Documentación Swagger
-const swaggerDocument = YAML.load(path.join(__dirname, '../../Swagger'));
-app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
+// Documentación Swagger, solo en desarrollo
+if (!env.produccion) {
+    const swaggerUi = require('swagger-ui-express');
+    const YAML = require('yamljs');
+    const swaggerDocument = YAML.load(path.join(__dirname, '../../Swagger'));
+    app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
+}
 
-// Ruta de prueba
+// ---------- Rutas públicas ----------
 app.get('/api/status', (req, res) => {
     res.json({
         status: 'ok',
         message: 'Servidor de Alquiler de Trajes funcionando'
     });
 });
+app.post('/api/auth/login', conectarBases, Login);
+app.get('/api/cron/revision-reservas', validarCron, conectarBases, ejecutarRevisionReservas);
 
-//Función de arranque del servidor
-async function bootstrap() {
-    try {
-        // Conectar a PostgreSQL
-        await sequelize.authenticate();
-        console.log('PostgreSQL conectado.');
+// ---------- Rutas privadas ----------
+// Todo lo que se agregue debajo de esta línea exige sesión.
+app.use('/api', validateToken, conectarBases);
 
-        // Conectar a MongoDB
-        await connectMongo();
+app.use('/api/auth', authRoutes);
+app.use('/api/trajes', TrajeRoutes);
+app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/clientes', routerClientes);
+app.use('/api/reservas', ReservaRoutes);
 
-        //Sincronizar tablas sin perder datos para aplicar cambios de modelo
-        await sequelize.sync({ alter: true });
-        console.log("Tablas sincronizadas con la DB.");
-        console.log('Modelos sincronizados con la DB')
-
-        // Revisión de transiciones automáticas de estado de reservas:
-        // una vez al arrancar (para ponerse al día si el server estuvo apagado)...
-        await revisarTransicionesAutomaticas();
-        console.log('Revisión automática de estados de reservas completada.');
-
-        // ...y luego todos los días a las 00:05.
-        cron.schedule('5 0 * * *', () => {
-            revisarTransicionesAutomaticas().catch((error) => {
-                console.error('Error en la revisión automática de estados de reservas:', error);
-            });
-        });
-
-        //Abrir el puerto
-        app.listen(PORT, () => {
-            console.log(`Servidor corriendo en http://localhost:${PORT}`);
-        })
-    } catch (error) {
-        console.log('Error al iniciar el servidor:', error);
-        process.exit(1);
-    }
-}
-
-bootstrap();
+export default app;

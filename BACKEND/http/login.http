@@ -1,45 +1,33 @@
 ### PRUEBAS DE AUTENTICACIÓN
+# REST Client pide el usuario y la contraseña al enviar. No escribirlos en este archivo.
 
-### Variable para la URL base
-@baseUrl = http://localhost:3000/api/auth
+@baseUrl = http://localhost:3000/api
 
-GET http://localhost:3000/api/trajes?codigo=SMOK-003
-
-### Registro de Usuario (Ejecutar una sola vez p/usuario de prueba)
-POST {{baseUrl}}/register
+### Login
+# @prompt usuario
+# @prompt clave
+POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
-    "username": "Leonel",
-    "password": "46995121"
+    "username": "{{usuario}}",
+    "password": "{{clave}}"
 }
 
-### Login Exitoso
-POST {{baseUrl}}/login
+### Registrar un usuario (exige sesión; el primero se crea con npm run crear-usuario)
+# @prompt token
+# @prompt usuario
+# @prompt clave
+POST {{baseUrl}}/auth/register
 Content-Type: application/json
+Authorization: Bearer {{token}}
 
 {
-    "username": "Leonel",
-    "password": "46995121"
+    "username": "{{usuario}}",
+    "password": "{{clave}}"
 }
 
-### Login Fallido (Contraseña incorrecta)
-POST {{baseUrl}}/login
-Content-Type: application/json
-
-{
-    "username": "Roman",
-    "password": "Error"
-}
-
-### Login Fallido (Usuario no existe)
-POST {{baseUrl}}/login
-Content-Type: application/json
-
-{
-    "username": "Error",
-    "password": "45654005"
-}
-
-### Obtener Estadísticas del Dashboard
-GET http://localhost:3000/api/dashboard/stats
+### Estadísticas del dashboard
+# @prompt token
+GET {{baseUrl}}/dashboard/stats
+Authorization: Bearer {{token}}

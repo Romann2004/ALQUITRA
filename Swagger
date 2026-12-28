@@ -107,7 +107,6 @@ paths:
     post:
       summary: Registrar nuevo usuario
       tags: [Auth]
-      security: []
       requestBody:
         required: true
         content:
@@ -219,7 +218,6 @@ paths:
     get:
       summary: Obtener lista de trajes (con filtros opcionales)
       tags: [Trajes]
-      security: []
       parameters:
         - name: codigo
           in: query
@@ -247,7 +245,6 @@ paths:
     post:
       summary: Crear un nuevo traje
       tags: [Trajes]
-      security: []
       requestBody:
         required: true
         content:
@@ -262,7 +259,6 @@ paths:
     put:
       summary: Actualizar traje completo
       tags: [Trajes]
-      security: []
       parameters:
         - name: id
           in: path
@@ -281,7 +277,6 @@ paths:
     patch:
       summary: Actualizar traje parcialmente
       tags: [Trajes]
-      security: []
       parameters:
         - name: id
           in: path
@@ -300,7 +295,6 @@ paths:
     delete:
       summary: Dar de baja un traje (borrado lógico)
       tags: [Trajes]
-      security: []
       parameters:
         - name: id
           in: path
@@ -315,7 +309,6 @@ paths:
     get:
       summary: Obtener disponibilidad de un traje (reservas asociadas)
       tags: [Trajes]
-      security: []
       parameters:
         - name: id
           in: path
@@ -414,7 +407,6 @@ paths:
     get:
       summary: Obtener estadísticas para el Dashboard
       tags: [Dashboard]
-      security: []
       responses:
         '200':
           description: Retorna métricas generales del sistema.

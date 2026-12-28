@@ -1,14 +1,14 @@
-version: '3.8'
-
+# Las claves salen de BACKEND/.env:
+#   docker compose --env-file BACKEND/.env up -d
 services:
   postgres-db:
     image: postgres:17
     restart: always
     container_name: postgres-alquiler
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: admin123
-      POSTGRES_DB: alquiler_trajes
+      POSTGRES_USER: ${DB_USER:?falta --env-file BACKEND/.env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?falta --env-file BACKEND/.env}
+      POSTGRES_DB: ${DB_NAME:?falta --env-file BACKEND/.env}
     ports:
       - "5433:5432"
     volumes:
@@ -19,8 +19,8 @@ services:
     container_name: mongo-alquiler
     restart: always
     environment:
-      MONGO_INITDB_ROOT_USERNAME: admin
-      MONGO_INITDB_ROOT_PASSWORD: admin123
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:?falta --env-file BACKEND/.env}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?falta --env-file BACKEND/.env}
     ports:
       - "27017:27017"
     volumes:

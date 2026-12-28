@@ -13,7 +13,8 @@ export const getClientes = async (req: Request, res: Response) => {
         });
         res.json(listClientes);
     } catch (error) {
-      res.status(500).json({ msg: 'Error al obtener los clientes', error });  
+        console.error('Error al obtener los clientes:', error);
+        res.status(500).json({ msg: 'Error al obtener los clientes' });
     }
 };
 
@@ -26,7 +27,8 @@ export const getClienteById = async (req: Request, res: Response) => {
         }
         res.json(cliente);
     } catch (error) {
-        res.status(500).json({ msg: 'Error al obtener el cliente', error });
+        console.error('Error al obtener el cliente:', error);
+        res.status(500).json({ msg: 'Error al obtener el cliente' });
     }
 };
 
@@ -96,7 +98,7 @@ export const postCliente = async (req: Request, res: Response) => {
         res.json({ msg: 'Cliente creado con éxito', cliente });
     } catch (error) {
         console.error('Error interno en postCliente:', error); // Esto nos muestra en la terminal de Node si algo falla
-        res.status(500).json({ msg: 'Error interno en el servidor al crear el cliente', error });
+        res.status(500).json({ msg: 'Error interno en el servidor al crear el cliente' });
     }
 };
 
@@ -149,7 +151,7 @@ export const putCliente = async (req: Request, res: Response) => {
     return res.json({ msg: 'Cliente actualizado con éxito', cliente });
   } catch (error) {
     console.error('Error interno en putCliente:', error);
-    return res.status(500).json({ msg: 'Error interno en el servidor al actualizar el cliente', error });
+    return res.status(500).json({ msg: 'Error interno en el servidor al actualizar el cliente' });
   }
 };
 
@@ -201,7 +203,8 @@ export const patchCliente = async (req: Request, res: Response) => {
         return res.json({ msg: 'Cliente actualizado parcialmente con éxito', cliente });
 
     } catch (error) {
-        return res.status(500).json({ msg: 'Error al actualizar parcialmenteel cliente', error });
+        console.error('Error al actualizar parcialmente el cliente:', error);
+        return res.status(500).json({ msg: 'Error al actualizar parcialmente el cliente' });
     }
 }
 
@@ -243,6 +246,7 @@ export const deleteCliente = async (req: Request, res: Response) => {
 
         return res.json({ msg: 'Cliente eliminado con éxito' });
     } catch (error) {
-        return res.status(500).json({ msg: 'Error al eliminar el cliente', error });
+        console.error('Error al eliminar el cliente:', error);
+        return res.status(500).json({ msg: 'Error al eliminar el cliente' });
     }
 };

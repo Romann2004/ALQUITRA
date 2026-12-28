@@ -4,7 +4,7 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist/frontend/browser",
   "rewrites": [
-    { "source": "/api/:ruta*", "destination": "https://reemplazar-por-el-backend.invalid/api/:ruta*" },
+    { "source": "/api/:ruta*", "destination": "https://alquitra-backend.vercel.app/api/:ruta*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
   "headers": [

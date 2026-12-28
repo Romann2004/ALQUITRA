@@ -35,21 +35,27 @@ npm run crear-usuario
 
 ## 4. Backend en Vercel
 
-1. Importar el repositorio y elegir `BACKEND` como **Root Directory**. Vercel detecta Express.
-2. Cargar las variables para el entorno Production: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSL`, `DB_SSL_CA`, `MONGO_URI`, `JWT_SECRET`, `CRON_SECRET` y `CORS_ORIGINS` (la dirección del frontend). `CRON_SECRET` es otra clave generada, de letras y números.
-3. Abrir `https://<backend>.vercel.app/api/status`: tiene que responder `ok`.
+Vercel publica primero la rama `main`. Las variables se cargan recién después de elegir la rama, para que una versión anterior no reciba las claves.
+
+1. Importar el repositorio con el nombre `alquitra-backend` y `BACKEND` como **Root Directory**, sin variables.
+2. En **Settings → Environments → Production → Branch Tracking**, elegir la rama que se publica.
+3. En **Environment Variables**, pegar el contenido de `.env.produccion` solo para Production.
+4. En **Deployments → Create Deployment**, publicar esa rama. **Redeploy** repite la versión anterior.
+5. Abrir `https://alquitra-backend.vercel.app/api/status`: tiene que responder `ok`.
+
+Las direcciones más largas que muestra Vercel son internas y piden iniciar sesión en Vercel.
 
 La revisión diaria de reservas está programada a las 03:05 UTC. En el plan gratis corre en algún momento entre las 00:00 y las 00:59 de Argentina.
 
 ## 5. Frontend en Vercel
 
-1. En `frontend/vercel.json`, reemplazar `reemplazar-por-el-backend.invalid` por la dirección del backend.
-2. Importar el mismo repositorio como segundo proyecto, con `frontend` como **Root Directory**.
-3. Confirmar que `CORS_ORIGINS` del backend tenga la dirección final del frontend.
+1. Importar el mismo repositorio como segundo proyecto, con `frontend` como **Root Directory**. No lleva variables. `frontend/vercel.json` ya dirige `/api` al backend.
+2. Elegir la misma rama y publicarla, como en los pasos 2 y 4 del backend.
+3. En el backend, cambiar `CORS_ORIGINS` por la dirección del frontend y volver a publicarlo.
 
 ## Rama que se publica
 
-Mientras dura la etapa 1, la rama de producción de los dos proyectos es `etapa-1-base` (en la configuración de Git de cada proyecto). Al aprobar el merge se cambia a `main`.
+Mientras dura la etapa 1, los dos proyectos publican `etapa-1-base`. Al aprobar el merge se cambia a `main`.
 
 ## Control después de publicar
 

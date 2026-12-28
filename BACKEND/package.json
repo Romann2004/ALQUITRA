@@ -5,6 +5,8 @@
   "scripts": {
     "dev": "nodemon src/arranque.ts",
     "test": "jest",
+    "test:argentina": "jest --config jest.argentina.config.js",
+    "tipos": "tsc --noEmit -p tsconfig.test.json",
     "test:cobertura": "jest --coverage",
     "migrar": "ts-node src/scripts/migrar.ts",
     "crear-usuario": "ts-node src/scripts/crearUsuario.ts",

@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { postReserva } from '../../../src/controllers/ReservaController';
 import Reserva from '../../../src/models/Reserva';
+import Cliente from '../../../src/models/Cliente';
 import { Traje } from '../../../src/models/Traje';
 import { Log } from '../../../src/models/Log';
 import { EstadoReserva, EstadoTraje } from '../../../src/models/Enums';
@@ -12,171 +13,125 @@ const mockResponse = () => {
     return res as Response;
 };
 
-// Fechas dinámicas para que el test no dependa de una fecha fija que
-// eventualmente queda en el pasado (esNuevaReserva exige retiro >= hoy).
-const fechaFutura = (diasDesdeHoy: number) => {
-    const d = new Date();
-    d.setDate(d.getDate() + diasDesdeHoy);
-    return d.toISOString().split('T')[0];
+// El reloj queda fijo en el 10/08/2026 al mediodía de Argentina.
+const cuerpo = {
+    fechaRetiro: '2026-08-15',
+    fechaDevolucion: '2026-08-20',
+    senia: 100,
+    clienteId: 1,
+    trajeId: 1,
+    cantidad: 2,
 };
+const pedido = (cambios = {}) => ({ body: { ...cuerpo, ...cambios } } as Request);
 
 describe('postReserva', () => {
     let createSpy: jest.SpyInstance;
-    let trajeFindByPkSpy: jest.SpyInstance;
-    let reservasFindAllSpy: jest.SpyInstance;
-    let reservasCountSpy: jest.SpyInstance;
+    let reservasSpy: jest.SpyInstance;
+    let trajeSpy: jest.SpyInstance;
+    let clienteSpy: jest.SpyInstance;
     let logCreateSpy: jest.SpyInstance;
 
+    // Por defecto todo está bien: 3 unidades a $1000, sin otras reservas y con el cliente activo.
     beforeEach(() => {
+        jest.useFakeTimers({ now: new Date('2026-08-10T15:00:00Z') });
         logCreateSpy = jest.spyOn(Log, 'create').mockResolvedValue({} as any);
+        createSpy = jest.spyOn(Reserva, 'create').mockResolvedValue({ id: 1 } as any);
+        reservasSpy = jest.spyOn(Reserva, 'findAll').mockResolvedValue([]);
+        trajeSpy = jest.spyOn(Traje, 'findByPk').mockResolvedValue(
+            { cantidad: 3, precioAlquilerBase: '1000.00', estado: EstadoTraje.DISPONIBLE } as any
+        );
+        clienteSpy = jest.spyOn(Cliente, 'findByPk').mockResolvedValue({ get: () => true } as any);
+        jest.spyOn(console, 'error').mockImplementation(() => {});
     });
 
     afterEach(() => {
+        jest.useRealTimers();
         jest.restoreAllMocks();
     });
 
-    // --- CASO 1: Seña inválida ---
-    // Debe cortar antes de tocar la base de datos.
-    test('debería responder 400 si la seña es inválida', async () => {
-        reservasFindAllSpy = jest.spyOn(Reserva, 'findAll');
-
-        const req = {
-            body: {
-                fechaRetiro: fechaFutura(5),
-                fechaDevolucion: fechaFutura(10),
-                senia: 999,
-                clienteId: 1,
-                trajeId: 1,
-            },
-        } as Request;
+    const esperarRechazo = async (cambios: object, msg: string) => {
         const res = mockResponse();
-
-        await postReserva(req, res);
-
-        expect(reservasFindAllSpy).not.toHaveBeenCalled();
+        await postReserva(pedido(cambios), res);
+        expect(res.json).toHaveBeenCalledWith({ msg });
         expect(res.status).toHaveBeenCalledWith(400);
-        expect(res.json).toHaveBeenCalledWith({ msg: 'La seña no puede ser negativa.' });
-    });
-
-    // --- CASO 2: Fechas inválidas ---
-    test('debería responder 400 si la fecha de devolución no es posterior al retiro', async () => {
-        const req = {
-            body: {
-                fechaRetiro: fechaFutura(10),
-                fechaDevolucion: fechaFutura(5),
-                senia: 100,
-                clienteId: 1,
-                trajeId: 1,
-            },
-        } as Request;
-        const res = mockResponse();
-
-        await postReserva(req, res);
-
-        expect(res.status).toHaveBeenCalledWith(400);
-        expect(res.json).toHaveBeenCalledWith({
-            msg: 'La fecha de devolución debe ser posterior al retiro.',
-        });
-    });
-
-    // --- CASO 3: Superposición con otra reserva ---
-    // Si ya existe una reserva activa para ese traje en fechas que se
-    // solapan, no debe crearse la nueva.
-    test('debería responder 400 si el traje ya está reservado para esas fechas', async () => {
-        trajeFindByPkSpy = jest.spyOn(Traje, 'findByPk').mockResolvedValue({
-            cantidad: 1,
-            estado: EstadoTraje.DISPONIBLE,
-        } as any);
-        reservasFindAllSpy = jest.spyOn(Reserva, 'findAll').mockResolvedValue([
-            {
-                fechaRetiro: fechaFutura(5),
-                fechaDevolucion: fechaFutura(10),
-                cantidad: 1,
-            },
-        ] as any);
-        createSpy = jest.spyOn(Reserva, 'create');
-
-        const req = {
-            body: {
-                fechaRetiro: fechaFutura(5),
-                fechaDevolucion: fechaFutura(10),
-                senia: 100,
-                clienteId: 1,
-                trajeId: 1,
-            },
-        } as Request;
-        const res = mockResponse();
-
-        await postReserva(req, res);
-
         expect(createSpy).not.toHaveBeenCalled();
-        expect(res.status).toHaveBeenCalledWith(400);
-        expect(res.json).toHaveBeenCalledWith({ msg: 'El traje ya está reservado para esas fechas.' });
-    });
+    };
 
-    // --- CASO 4: Creación exitosa ---
-    // Debe crear la reserva en PENDIENTE, marcar el traje como ALQUILADO y
-    // registrar el log.
-    test('debería crear la reserva y marcar el traje como ALQUILADO', async () => {
-        reservasFindAllSpy = jest.spyOn(Reserva, 'findAll').mockResolvedValue([] as any);
-        createSpy = jest.spyOn(Reserva, 'create').mockResolvedValue(
-            { id: 1, clienteId: 1, trajeId: 1, estado: EstadoReserva.PENDIENTE } as any
-        );
-        const trajeUpdateMock = jest.fn().mockResolvedValue(true);
-        trajeFindByPkSpy = jest.spyOn(Traje, 'findByPk').mockResolvedValue({
-            cantidad: 1,
-            estado: EstadoTraje.DISPONIBLE,
-            update: trajeUpdateMock,
-        } as any);
-        reservasCountSpy = jest.spyOn(Reserva, 'count').mockResolvedValue(1 as any);
-
-        const req = {
-            body: {
-                fechaRetiro: fechaFutura(5),
-                fechaDevolucion: fechaFutura(10),
-                senia: 100,
-                clienteId: 1,
-                trajeId: 1,
-            },
-        } as Request;
+    // --- CASO 1: Creación exitosa ---
+    test('debería crear la reserva en PENDIENTE y registrar el log', async () => {
         const res = mockResponse();
 
-        await postReserva(req, res);
+        await postReserva(pedido(), res);
 
-        expect(createSpy).toHaveBeenCalledWith(
-            expect.objectContaining({ senia: 100, clienteId: 1, trajeId: 1, estado: EstadoReserva.PENDIENTE })
-        );
-        expect(trajeFindByPkSpy).toHaveBeenCalledWith(1);
-        expect(reservasCountSpy).toHaveBeenCalled();
-        expect(trajeUpdateMock).toHaveBeenCalledWith({ estado: EstadoTraje.ALQUILADO });
+        expect(createSpy).toHaveBeenCalledWith({ ...cuerpo, estado: EstadoReserva.PENDIENTE });
         expect(logCreateSpy).toHaveBeenCalledWith(expect.objectContaining({ accion: 'CREAR_RESERVA' }));
-        expect(res.json).toHaveBeenCalledWith(
-            expect.objectContaining({ msg: 'Reserva creada con éxito' })
-        );
+        expect(res.json).toHaveBeenCalledWith({ msg: 'Reserva creada con éxito', reserva: { id: 1 } });
     });
 
-    // --- CASO 5: Error interno ---
-    test('debería responder 500 si ocurre un error inesperado', async () => {
-        reservasFindAllSpy = jest.spyOn(Reserva, 'findAll').mockResolvedValue([] as any);
-        trajeFindByPkSpy = jest.spyOn(Traje, 'findByPk').mockResolvedValue({ cantidad: 1, estado: EstadoTraje.DISPONIBLE } as any);
-        createSpy = jest.spyOn(Reserva, 'create').mockRejectedValue(new Error('DB caída'));
+    // --- CASO 2: Seña ---
+    // El tope es la mitad del monto total: 2 unidades x $1000 / 2 = $1000.
+    test('debería rechazar una seña negativa', () =>
+        esperarRechazo({ senia: -1 }, 'La seña no puede ser negativa.'));
 
-        const req = {
-            body: {
-                fechaRetiro: fechaFutura(5),
-                fechaDevolucion: fechaFutura(10),
-                senia: 100,
-                clienteId: 1,
-                trajeId: 1,
-            },
-        } as Request;
+    test('debería rechazar una seña mayor a la mitad del monto total', () =>
+        esperarRechazo({ senia: 1001 }, 'La seña no puede ser mayor a la mitad del monto total de la reserva.'));
+
+    test('debería aceptar una seña igual a la mitad del monto total', async () => {
+        await postReserva(pedido({ senia: 1000 }), mockResponse());
+        expect(createSpy).toHaveBeenCalled();
+    });
+
+    // --- CASO 3: Fechas ---
+    test('debería rechazar una devolución que no es posterior al retiro', () =>
+        esperarRechazo({ fechaDevolucion: '2026-08-15' }, 'La fecha de devolución debe ser posterior al retiro.'));
+
+    test('debería rechazar un retiro anterior a hoy', () =>
+        esperarRechazo({ fechaRetiro: '2026-08-09' }, 'La fecha de retiro no puede ser anterior a hoy.'));
+
+    // A las 22 h de Argentina el servidor en UTC ya está en el día siguiente.
+    test('debería aceptar un retiro para hoy a las 22 h de Argentina', async () => {
+        jest.setSystemTime(new Date('2026-08-11T01:00:00Z'));
+        await postReserva(pedido({ fechaRetiro: '2026-08-10' }), mockResponse());
+        expect(createSpy).toHaveBeenCalledWith(expect.objectContaining({ fechaRetiro: '2026-08-10' }));
+    });
+
+    // --- CASO 4: Stock ---
+    test('debería rechazar más unidades que las del inventario', () =>
+        esperarRechazo({ cantidad: 4 }, 'Stock insuficiente. El inventario total es de 3 unidades.'));
+
+    test('debería rechazar si un día del período no quedan unidades suficientes', async () => {
+        reservasSpy.mockResolvedValue([{ fechaRetiro: '2026-08-18', fechaDevolucion: '2026-08-25', cantidad: 2 }]);
+        await esperarRechazo({}, 'Stock insuficiente para la fecha 18/08/2026. Solo quedan 1 unidades disponibles.');
+    });
+
+    // El día de la devolución las unidades ya cuentan como libres.
+    test('debería aceptar un retiro el mismo día en que se devuelven las unidades', async () => {
+        reservasSpy.mockResolvedValue([{ fechaRetiro: '2026-08-10', fechaDevolucion: '2026-08-15', cantidad: 3 }]);
+        await postReserva(pedido(), mockResponse());
+        expect(createSpy).toHaveBeenCalled();
+    });
+
+    // --- CASO 5: Traje o cliente que no se pueden usar ---
+    test('debería rechazar un traje inexistente o dado de baja', async () => {
+        trajeSpy.mockResolvedValueOnce(null);
+        await esperarRechazo({}, 'El traje no existe.');
+        trajeSpy.mockResolvedValueOnce({ cantidad: 3, estado: EstadoTraje.BAJA });
+        await esperarRechazo({}, 'El traje está dado de baja.');
+    });
+
+    test('debería rechazar un cliente dado de baja', async () => {
+        clienteSpy.mockResolvedValue({ get: () => false });
+        await esperarRechazo({}, 'El cliente no existe o está dado de baja.');
+    });
+
+    // --- CASO 6: Error interno ---
+    test('debería responder 500 sin el detalle interno si falla la creación', async () => {
+        createSpy.mockRejectedValue(new Error('DB caída'));
         const res = mockResponse();
 
-        await postReserva(req, res);
+        await postReserva(pedido(), res);
 
         expect(res.status).toHaveBeenCalledWith(500);
-        expect(res.json).toHaveBeenCalledWith(
-            expect.objectContaining({ msg: 'Error al crear la reserva' })
-        );
+        expect(res.json).toHaveBeenCalledWith({ msg: 'Error al crear la reserva' });
     });
 });

@@ -71,7 +71,7 @@ describe('validateToken', () => {
 
         validateToken(req, res, next);
 
-        expect(mockedJwt.verify).toHaveBeenCalledWith('token-vencido', 'CLAVE_SECRETA_SUPER_SEGURA');
+        expect(mockedJwt.verify).toHaveBeenCalledWith('token-vencido', process.env.JWT_SECRET, { algorithms: ['HS256'] });
         expect(res.status).toHaveBeenCalledWith(401);
         expect(res.json).toHaveBeenCalledWith({ msg: 'Token no válido' });
         expect(next).not.toHaveBeenCalled();
@@ -87,7 +87,7 @@ describe('validateToken', () => {
 
         validateToken(req, res, next);
 
-        expect(mockedJwt.verify).toHaveBeenCalledWith('token-valido', 'CLAVE_SECRETA_SUPER_SEGURA');
+        expect(mockedJwt.verify).toHaveBeenCalledWith('token-valido', process.env.JWT_SECRET, { algorithms: ['HS256'] });
         expect(next).toHaveBeenCalled();
         expect(res.status).not.toHaveBeenCalled();
         expect(res.json).not.toHaveBeenCalled();

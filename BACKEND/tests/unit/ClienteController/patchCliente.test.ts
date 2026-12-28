@@ -134,7 +134,7 @@ describe('patchCliente', () => {
 
         expect(res.status).toHaveBeenCalledWith(500);
         expect(res.json).toHaveBeenCalledWith(
-            expect.objectContaining({ msg: 'Error al actualizar parcialmenteel cliente' })
+            expect.objectContaining({ msg: 'Error al actualizar parcialmente el cliente' })
         );
     });
 });

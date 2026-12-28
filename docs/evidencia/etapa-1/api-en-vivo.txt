@@ -1,0 +1,18 @@
+GET    /trajes            sin sesión 401 | clave vieja 401
+POST   /trajes            sin sesión 401 | clave vieja 401
+PATCH  /trajes/1          sin sesión 401 | clave vieja 401
+DELETE /trajes/1          sin sesión 401 | clave vieja 401
+GET    /clientes          sin sesión 401 | clave vieja 401
+POST   /clientes          sin sesión 401 | clave vieja 401
+GET    /reservas          sin sesión 401 | clave vieja 401
+POST   /reservas          sin sesión 401 | clave vieja 401
+GET    /dashboard/stats   sin sesión 401 | clave vieja 401
+POST   /auth/register     sin sesión 401 | clave vieja 401
+cron sin clave 401 | con clave {"s":200,"j":{"ok":true,"actualizadas":0}}
+login mal 400
+login bien 200 token true
+GET /trajes 200 ok,trajes
+GET /clientes 200 10 registros
+GET /reservas 200 15 registros
+GET /dashboard/stats 200 ok,stats,historico,ultimasReservas,clientesFieles
+swagger en producción 404

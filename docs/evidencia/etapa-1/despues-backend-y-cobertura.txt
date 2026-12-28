@@ -1,0 +1,43 @@
+--------------------------------|---------|----------|---------|---------|---------------------------
+File                            | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s         
+--------------------------------|---------|----------|---------|---------|---------------------------
+All files                       |   95.98 |    86.44 |   94.18 |    96.4 |                           
+ src                            |     100 |       50 |     100 |     100 |                           
+  app.ts                        |     100 |       50 |     100 |     100 | 24                        
+ src/config                     |   71.42 |    56.25 |      40 |   73.07 |                           
+  db.ts                         |      60 |       25 |       0 |   61.53 | 31-39                     
+  env.ts                        |   84.61 |    60.71 |     100 |   84.61 | 11,20                     
+ src/controllers                |   95.38 |    88.34 |   96.61 |    95.9 |                           
+  AuthControllers.ts            |     100 |      100 |     100 |     100 |                           
+  ClienteController.ts          |   98.27 |    90.62 |     100 |     100 | 40-41,118,171-172,192     
+  CronController.ts             |   77.77 |      100 |     100 |   71.42 | 9-10                      
+  DashboardController.ts        |     100 |     87.5 |     100 |     100 | 80                        
+  ReservaController.ts          |    95.7 |     87.5 |     100 |   96.48 | 66-69,111-112,240,249,253 
+  TrajeControllers.ts           |    89.9 |    86.36 |   84.61 |   89.36 | 118-148                   
+ src/jobs                       |     100 |       90 |     100 |     100 |                           
+  revisionAutomaticaReservas.ts |     100 |       90 |     100 |     100 | 53                        
+ src/middlewares                |     100 |      100 |     100 |     100 |                           
+  conectarBases.ts              |     100 |      100 |     100 |     100 |                           
+  validarCron.ts                |     100 |      100 |     100 |     100 |                           
+  validateToken.ts              |     100 |      100 |     100 |     100 |                           
+ src/models                     |     100 |      100 |     100 |     100 |                           
+  Cliente.ts                    |     100 |      100 |     100 |     100 |                           
+  Enums.ts                      |     100 |      100 |     100 |     100 |                           
+  Log.ts                        |     100 |      100 |     100 |     100 |                           
+  Reserva.ts                    |     100 |      100 |     100 |     100 |                           
+  Traje.ts                      |     100 |      100 |     100 |     100 |                           
+  Users.ts                      |     100 |      100 |     100 |     100 |                           
+ src/routes                     |     100 |      100 |     100 |     100 |                           
+  AuthRoutes.ts                 |     100 |      100 |     100 |     100 |                           
+  ClienteRoutes.ts              |     100 |      100 |     100 |     100 |                           
+  DashboardRoutes.ts            |     100 |      100 |     100 |     100 |                           
+  ReservaRoutes.ts              |     100 |      100 |     100 |     100 |                           
+  TrajeRoutes.ts                |     100 |      100 |     100 |     100 |                           
+ src/utils                      |     100 |    93.33 |     100 |     100 |                           
+  credenciales.ts               |     100 |      100 |     100 |     100 |                           
+  estadosReserva.ts             |     100 |    91.17 |     100 |     100 | 32-58,109                 
+  fechas.ts                     |     100 |      100 |     100 |     100 |                           
+--------------------------------|---------|----------|---------|---------|---------------------------
+Test Suites: 26 passed, 26 total
+Tests:       190 passed, 190 total
+Time:        30.163 s

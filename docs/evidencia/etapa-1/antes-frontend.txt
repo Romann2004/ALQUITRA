@@ -1,0 +1,9 @@
+      Tests  1 failed | 12 passed (13)
+     Errors  2 errors
+     × debería crear una reserva exitosamente llamando a addReserva 2515ms
+ FAIL  |frontend| src/app/components/form-reserva/form-reserva.spec.ts > FormReserva > debería crear una reserva exitosamente llamando a addReserva
+ Test Files  1 failed | 12 passed (13)
+TypeError: Cannot read properties of undefined (reading 'length')
+TypeError: this.dialogContent?.nativeElement.scrollTo is not a function
+⎯⎯⎯⎯⎯⎯ Unhandled Errors ⎯⎯⎯⎯⎯⎯
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯

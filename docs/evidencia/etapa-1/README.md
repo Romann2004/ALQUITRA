@@ -1,6 +1,6 @@
 # Evidencia de la etapa 1: base
 
-Resultados del 28/12/2026 en la computadora de desarrollo. La prueba en vivo usó la versión compilada, en modo producción y con datos inventados. **Falta repetirla sobre la versión publicada en internet.**
+Resultados del 28/12/2026 en la computadora de desarrollo. La prueba en vivo usó la versión compilada, en modo producción y con datos inventados. Después se repitió sobre la versión publicada.
 
 | Control | Antes | Después |
 | --- | --- | --- |
@@ -24,8 +24,21 @@ Resultados del 28/12/2026 en la computadora de desarrollo. La prueba en vivo us�
 
 El recorrido mostró un error que las pruebas no detectaban: la tabla de reservas no se actualizaba después de un alta. Se corrigió ahí y en trajes, con una prueba para cada caso.
 
+## Versión publicada
+
+<https://alquitra-app.vercel.app>, con Vercel, Supabase y MongoDB Atlas.
+
+| Control | Resultado |
+| --- | --- |
+| 13 pedidos a rutas privadas, sin sesión y con la clave anterior | Los 26 responden 401 |
+| Abrir `/reservas` sin sesión | Lleva al login |
+| Ingreso, listados, alta y baja de una reserva y cierre de sesión | Probado por Román en computadora y celular |
+
+**Observación:** en el celular funciona, pero el diseño no se adapta bien a la pantalla. El RNF-02 lo pide y queda para la etapa 2.
+
 ## Archivos
 
 - `antes-*.txt` y `despues-*.txt`: salidas de las pruebas y la compilación.
 - `api-en-vivo.txt`: respuestas de la API sin sesión, con una sesión firmada con la clave anterior y con una válida.
+- `publicado-sin-sesion.txt` y `publicado-login.jpg`: controles sobre la versión publicada.
 - `dashboard.jpg`, `reservas.jpg`, `alta-de-reserva.jpg`, `trajes.jpg`: capturas.

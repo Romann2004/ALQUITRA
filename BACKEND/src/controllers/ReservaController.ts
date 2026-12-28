@@ -5,7 +5,7 @@ import { Log } from "../models/Log";
 import Reserva from "../models/Reserva";
 import Cliente from "../models/Cliente";
 import { EstadoReserva, EstadoTraje } from "../models/Enums";
-import { normalizarFechaSoloDia, sumarDias } from "../utils/fechas";
+import { aFechaISO, hoyArgentina, normalizarFechaSoloDia, sumarDias } from "../utils/fechas";
 import { ESTADOS_TERMINALES, esTransicionValida } from "../utils/estadosReserva";
 
 export const postReserva = async (req: Request, res: Response) => {
@@ -28,13 +28,13 @@ export const postReserva = async (req: Request, res: Response) => {
 
     const clienteExiste = await Cliente.findByPk(clienteId);
     if (!clienteExiste || !clienteExiste.get('activo')) {
-      return res.status(400).json({msj:"El cliente no existe o está dado de baja."}); 
+      return res.status(400).json({ msg: "El cliente no existe o está dado de baja." });
     }
 
     // 2. Creación
     const nuevaReserva: any = await Reserva.create({
-      fechaRetiro,
-      fechaDevolucion,
+      fechaRetiro: aFechaISO(fechaRetiro),
+      fechaDevolucion: aFechaISO(fechaDevolucion),
       senia,
       clienteId,
       trajeId,
@@ -51,7 +51,7 @@ export const postReserva = async (req: Request, res: Response) => {
     res.json({ msg: "Reserva creada con éxito", reserva: nuevaReserva });
   } catch (error) {
     console.error("Error técnico:", error);
-    res.status(500).json({ msg: "Error al crear la reserva", error });
+    res.status(500).json({ msg: "Error al crear la reserva" });
   }
 };
 
@@ -147,7 +147,7 @@ export const getReservas = async (req: Request, res: Response) => {
     res.json({ data: rows, total: count });
   } catch (error) {
     console.error("Error al obtener reservas:", error);
-    res.status(500).json({ msg: "Error al obtener reservas", error });
+    res.status(500).json({ msg: "Error al obtener reservas" });
   }
 };
 
@@ -176,7 +176,7 @@ export const updateReserva = async (req: Request, res: Response) => {
     // Una vez llegado (o pasado) ese día, queda congelada — el resto de los campos sigue editable.
     const fechaRetiroActual = reserva.get('fechaRetiro') as string;
     if (fechaRetiro !== undefined && normalizarFechaSoloDia(fechaRetiro).getTime() !== normalizarFechaSoloDia(fechaRetiroActual).getTime()) {
-      const hoy = normalizarFechaSoloDia(new Date());
+      const hoy = hoyArgentina();
       if (hoy >= normalizarFechaSoloDia(fechaRetiroActual)) {
         return res.status(400).json({ msg: `No se puede modificar la fecha de retiro: la fecha pactada (${formatearFecha(fechaRetiroActual)}) ya llegó o pasó.` });
       }
@@ -213,14 +213,20 @@ export const updateReserva = async (req: Request, res: Response) => {
     }
 
     // 2. Actualización de la Reserva en la BD (el estado NO se toca acá, ver updateEstadoReserva)
-    await reserva.update({ fechaRetiro, fechaDevolucion, senia, trajeId, cantidad: cantidadFinal });
+    await reserva.update({
+      fechaRetiro: fechaRetiro && aFechaISO(fechaRetiro),
+      fechaDevolucion: fechaDevolucion && aFechaISO(fechaDevolucion),
+      senia,
+      trajeId,
+      cantidad: cantidadFinal,
+    });
 
     await registrarLog("ACTUALIZAR_RESERVA", Number(id), "Se actualizó la reserva");
 
     res.json({ msg: "Reserva actualizada", reserva });
   } catch (error) {
     console.error("Error técnico:", error);
-    res.status(500).json({ msg: "Error al actualizar la reserva", error });
+    res.status(500).json({ msg: "Error al actualizar la reserva" });
   }
 };
 
@@ -238,6 +244,10 @@ const extenderFechaDevolucion = async (req: Request, res: Response, reserva: any
   const limiteMaximo = sumarDias(normalizarFechaSoloDia(fechaPactada), 7);
   const nuevaFecha = normalizarFechaSoloDia(fechaDevolucion);
   const fechaRetiro = normalizarFechaSoloDia(reserva.get('fechaRetiro'));
+
+  if (isNaN(nuevaFecha.getTime())) {
+    return res.status(400).json({ msg: "La fecha de devolución no es válida." });
+  }
 
   if (nuevaFecha <= fechaRetiro) {
     return res.status(400).json({ msg: "La fecha de devolución debe ser posterior al retiro." });
@@ -258,7 +268,7 @@ const extenderFechaDevolucion = async (req: Request, res: Response, reserva: any
   );
   if (errorSuperposicion) return res.status(400).json({ msg: errorSuperposicion });
 
-  await reserva.update({ fechaDevolucion });
+  await reserva.update({ fechaDevolucion: aFechaISO(fechaDevolucion) });
 
   await registrarLog("ACTUALIZAR_RESERVA", reserva.id, `Se extendió la fecha de devolución a ${formatearFecha(fechaDevolucion)}`);
 
@@ -332,7 +342,8 @@ export const deleteReserva = async (req: Request, res: Response) => {
     await registrarLog("ELIMINAR_RESERVA_LOGICA", Number(id), "Se eliminó la reserva (Borrado Lógico)");
     res.json({ msg: "Reserva eliminada con éxito" });
   } catch (error) {
-    res.status(500).json({ msg: "Error al eliminar la reserva", error });
+    console.error("Error al eliminar la reserva:", error);
+    res.status(500).json({ msg: "Error al eliminar la reserva" });
   }
 };
 
@@ -355,12 +366,15 @@ const validarSeniaContraPrecio = (senia: number | undefined, precioTraje: number
   return null;
 };
 
-const validarFechas = (fechaRetiro: string, fechaDevolucion: string, esNuevaReserva: boolean): string | null => {
+export const validarFechas = (fechaRetiro: string, fechaDevolucion: string, esNuevaReserva: boolean): string | null => {
+  if (!fechaRetiro || !fechaDevolucion) return "Faltan las fechas de la reserva.";
+
   const retiro = normalizarFechaSoloDia(fechaRetiro);
   const devolucion = normalizarFechaSoloDia(fechaDevolucion);
+  if (isNaN(retiro.getTime()) || isNaN(devolucion.getTime())) return "Las fechas de la reserva no son válidas.";
 
   if (esNuevaReserva) {
-    const hoy = normalizarFechaSoloDia(new Date());
+    const hoy = hoyArgentina();
     if (retiro < hoy) return "La fecha de retiro no puede ser anterior a hoy.";
   }
 
@@ -393,8 +407,8 @@ const validarSuperposicionGrupal = async (
       [Op.notIn]: ESTADOS_TERMINALES,
     },
     activo: true, // Respetamos el borrado lógico
-    fechaRetiro: { [Op.lt]: fechaDevolucion },
-    fechaDevolucion: { [Op.gt]: fechaRetiro },
+    fechaRetiro: { [Op.lt]: aFechaISO(fechaDevolucion) },
+    fechaDevolucion: { [Op.gt]: aFechaISO(fechaRetiro) },
   };
   
   // Si estamos editando, omitimos la reserva actual en la búsqueda
@@ -410,7 +424,6 @@ const validarSuperposicionGrupal = async (
   }
 
   // Verificamos día por día la ocupación
-  // Convertimos a Date (UTC para evitar desfases horarios)
   let inicio = normalizarFechaSoloDia(fechaRetiro);
   let fin = normalizarFechaSoloDia(fechaDevolucion);
 
@@ -430,7 +443,7 @@ const validarSuperposicionGrupal = async (
     // Verificamos si en este día específico colapsa el stock
     if (ocupadosHoy + cantidadDeseada > stockTotal) {
       // Formateamos la fecha al estilo DD/MM/YYYY para que el error sea legible
-      const fechaColapso = d.toISOString().split('T')[0];
+      const fechaColapso = formatearFecha(d);
       const disponibles = stockTotal - ocupadosHoy;
       return { error: `Stock insuficiente para la fecha ${fechaColapso}. Solo quedan ${disponibles} unidades disponibles.` };
     }

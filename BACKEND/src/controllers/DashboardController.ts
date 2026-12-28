@@ -5,6 +5,7 @@ import Cliente from '../models/Cliente';
 import { Op } from 'sequelize';          
 import { sequelize } from '../config/db';
 import { EstadoTraje, EstadoReserva } from '../models/Enums'; 
+import { aFechaISO, hoyArgentina } from '../utils/fechas';
 
 export const getDashboardStats = async (req: Request, res: Response) => {
 try {
@@ -23,16 +24,18 @@ try {
             }).then(val => Number(val) || 0)
         ]);
 
-        const inicioBusqueda = new Date();
-        inicioBusqueda.setMonth(inicioBusqueda.getMonth() - 5);
-        inicioBusqueda.setDate(1); 
+        // El gráfico cubre seis meses completos: el actual y los cinco anteriores
+        const hoy = hoyArgentina();
+        const inicioBusqueda = new Date(hoy.getFullYear(), hoy.getMonth() - 5, 1);
+        const finBusqueda = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0);
 
         // Histórico mensual para el gráfico
         const reservasRecientes = await Reserva.findAll({
             where: {
                 activo: true, // Solo reservas activas
                 fechaRetiro: {
-                    [Op.gte]: inicioBusqueda.toISOString().split('T')[0]
+                    [Op.gte]: aFechaISO(inicioBusqueda),
+                    [Op.lte]: aFechaISO(finBusqueda)
                 }
             },
             include: [
@@ -81,18 +84,17 @@ try {
 
         // Procesamiento del mapa de meses
         const nombresMeses = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
-        const historicoMap: { [key: string]: number } = {};
+        // Clave AAAA-MM, tomada del texto de la fecha para no pasar por zonas horarias
+        const historicoMap = new Map<string, number>();
 
         for (let i = 5; i >= 0; i--) {
-            const d = new Date();
-            d.setMonth(d.getMonth() - i);
-            historicoMap[nombresMeses[d.getMonth()]] = 0;
+            const mes = new Date(hoy.getFullYear(), hoy.getMonth() - i, 1);
+            historicoMap.set(aFechaISO(mes).slice(0, 7), 0);
         }
 
         reservasRecientes.forEach((reserva: any) => {
-            const fecha = new Date(reserva.fechaRetiro);
-            const nombreMes = nombresMeses[fecha.getMonth()];
-            if (historicoMap[nombreMes] !== undefined) historicoMap[nombreMes]++;
+            const mes = reserva.fechaRetiro.slice(0, 7);
+            if (historicoMap.has(mes)) historicoMap.set(mes, historicoMap.get(mes)! + 1);
         });
 
         res.json({
@@ -104,8 +106,8 @@ try {
                 otros: total - (disponibles + alquilados)
             },
             historico: {
-                categorias: Object.keys(historicoMap),
-                datos: Object.values(historicoMap),
+                categorias: [...historicoMap.keys()].map((mes) => nombresMeses[Number(mes.slice(5)) - 1]),
+                datos: [...historicoMap.values()],
                 rawReservas: reservasRecientes 
             },
             ultimasReservas,

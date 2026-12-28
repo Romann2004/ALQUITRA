@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { Subject } from 'rxjs';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { Reserva } from '../../models/reserva.model';
@@ -43,7 +43,7 @@ export class ListadoReservas implements OnInit {
 
   private busqueda$ = new Subject<string>();
 
-  constructor(private _reservaService: ReservaService, public dialog: MatDialog, private alertService: AlertService) {}
+  constructor(private _reservaService: ReservaService, public dialog: MatDialog, private alertService: AlertService, private cdr: ChangeDetectorRef) {}
 
   ngOnInit(): void {
     this.busqueda$.pipe(debounceTime(350), distinctUntilChanged()).subscribe((valor) => {
@@ -76,6 +76,7 @@ export class ListadoReservas implements OnInit {
         }
         t.data = res.data;
         t.total = res.total;
+        this.cdr.markForCheck(); // sin zone.js, la pantalla no se entera sola
       },
       error: (err) => console.log(err),
     });

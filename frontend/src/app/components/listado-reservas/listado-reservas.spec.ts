@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 
 import { ListadoReservas } from './listado-reservas';
 import { ReservaService } from '../../services/reserva.service';
@@ -34,5 +34,17 @@ describe('ListadoReservas', () => {
       expect(tabla.data.map((r) => r.id)).toEqual([1]);
       expect(tabla.total).toBe(1);
     }
+  });
+
+  it('debería mostrar en pantalla los datos que llegan después de una recarga', async () => {
+    const respuesta = new Subject<any>();
+    reservaServiceSpy.getReservas = () => respuesta;
+    component.cargarReservas('en_proceso');
+    await fixture.whenStable();
+
+    respuesta.next({ data: [{ id: 1 }, { id: 2 }], total: 2 });
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.textContent).toContain('Total en proceso: 2');
   });
 });

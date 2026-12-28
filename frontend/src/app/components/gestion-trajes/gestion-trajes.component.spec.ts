@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { vi } from 'vitest';
 import { GestionTrajesComponent } from './gestion-trajes.component';
 import { TrajeService } from '../../services/traje.service';
@@ -73,5 +73,17 @@ describe('GestionTrajesComponent', () => {
     });
     expect(alertServiceSpy.mostrarExito).toHaveBeenCalledWith('Traje creado con éxito');
     expect(dialogSpy.closeAll).toHaveBeenCalled();
+  });
+
+  it('debería actualizar el total del inventario cuando llega la respuesta', async () => {
+    const respuesta = new Subject<any>();
+    trajeServiceSpy.getTrajes.mockReturnValue(respuesta);
+    component.cargarTrajes();
+    await fixture.whenStable();
+
+    respuesta.next({ ok: true, trajes: [{ id: 1 }, { id: 2 }] });
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.textContent).toContain('Total de trajes en inventario: 2');
   });
 });

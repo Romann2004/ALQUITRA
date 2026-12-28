@@ -3,20 +3,23 @@ import { RouterModule, Routes } from '@angular/router';
 import { Login } from './components/login/login';
 import { GestionTrajesComponent } from './components/gestion-trajes/gestion-trajes.component';
 import { authGuard } from './guards/auth-guard';
-import { Dashboard } from './components/dashboard/dashboard';
 import { GestionClientes } from './components/gestion-clientes/gestion-clientes';
 import { ListadoReservas } from './components/listado-reservas/listado-reservas';
 
 const routes: Routes = [
   { path: 'login', component: Login },
-  { path: 'dashboard', component: Dashboard, canActivate: [authGuard] },
+  {
+    path: 'dashboard',
+    canActivate: [authGuard],
+    loadChildren: () => import('./components/dashboard/dashboard-module').then(m => m.DashboardModule)
+  },
   { 
     path: 'gestion-trajes',
     component: GestionTrajesComponent,
     canActivate: [authGuard]  
   },
   { path: 'gestion-clientes', component: GestionClientes, canActivate: [authGuard] },
-  { path: 'reservas', component: ListadoReservas },
+  { path: 'reservas', component: ListadoReservas, canActivate: [authGuard] },
   
   { path: '', redirectTo: 'login', pathMatch: 'full' },
   { path: '**', redirectTo: 'login' }

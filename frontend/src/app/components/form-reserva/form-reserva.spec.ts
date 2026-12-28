@@ -8,13 +8,13 @@ import { MatNativeDateModule } from '@angular/material/core';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { FormReserva } from './form-reserva';
+import { aFechaISO, hoyArgentina, sumarDias } from '../../models/estados-reserva.util';
 import { ReservaService } from '../../services/reserva.service';
 import { Cliente } from '../../services/cliente';
 import { TrajeService } from '../../services/traje.service';
 import { AlertService } from '../../services/alert.service';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { ChangeDetectorRef, NO_ERRORS_SCHEMA } from '@angular/core';
-import { EstadoReserva } from '../../models/reserva.model';
 
 describe('FormReserva', () => {
   let component: FormReserva;
@@ -60,15 +60,19 @@ describe('FormReserva', () => {
     fixture.detectChanges();
   });
 
+  // Las fechas viajan como AAAA-MM-DD. El estado no se envía: lo define el backend.
   it('debería crear una reserva exitosamente llamando a addReserva', () => {
     reservaServiceSpy.addReserva.mockReturnValue(of({ msg: 'Éxito' }));
+    // Relativas a hoy: el formulario no acepta retiros en el pasado
+    const retiro = sumarDias(hoyArgentina(), 5);
+    const devolucion = sumarDias(hoyArgentina(), 9);
     
     component.form.patchValue({
       clienteId: 10,
       trajeId: 5,
       cantidad: 3,
-      fechaRetiro: new Date('2026-09-01'),
-      fechaDevolucion: new Date('2026-09-05'),
+      fechaRetiro: retiro,
+      fechaDevolucion: devolucion,
       senia: 1500
     });
 
@@ -78,13 +82,23 @@ describe('FormReserva', () => {
       clienteId: 10,
       trajeId: 5,
       cantidad: 3,
-      fechaRetiro: new Date('2026-09-01'),
-      fechaDevolucion: new Date('2026-09-05'),
-      senia: 1500,
-      estado: EstadoReserva.PENDIENTE
+      fechaRetiro: aFechaISO(retiro),
+      fechaDevolucion: aFechaISO(devolucion),
+      senia: 1500
     });
     
     expect(alertServiceSpy.mostrarExito).toHaveBeenCalledWith('Reserva creada con éxito');
     expect(dialogRefSpy.close).toHaveBeenCalledWith(true);
+  });
+
+  it('debería mostrar el error y no enviar nada si faltan datos', () => {
+    // jsdom no implementa scrollTo
+    component.dialogContent.nativeElement.scrollTo = vi.fn() as any;
+
+    component.guardar();
+
+    expect(reservaServiceSpy.addReserva).not.toHaveBeenCalled();
+    expect(component.errorMensaje).toBe('Revisá los campos, hay errores de validación.');
+    expect(dialogRefSpy.close).not.toHaveBeenCalled();
   });
 });

@@ -12,7 +12,7 @@ describe('ListadoReservas', () => {
 
   beforeEach(async () => {
     reservaServiceSpy = {
-      getReservas: () => of([])
+      getReservas: () => of({ data: [{ id: 1 }], total: 1 })
     };
 
     await TestBed.configureTestingModule({
@@ -29,7 +29,10 @@ describe('ListadoReservas', () => {
     await fixture.whenStable();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  it('debería cargar las dos pestañas al abrir', () => {
+    for (const tabla of [component.tablas.en_proceso, component.tablas.finalizadas]) {
+      expect(tabla.data.map((r) => r.id)).toEqual([1]);
+      expect(tabla.total).toBe(1);
+    }
   });
 });

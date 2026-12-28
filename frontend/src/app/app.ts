@@ -35,6 +35,7 @@ export class App implements OnInit {
       this.mostrarMenu = res;
 
       if (!res) {
+        this.dialog.closeAll(); // si la sesión venció con un formulario abierto
         this.router.navigate(['/login']);
       } else if (this.router.url === '/login' || this.router.url === '/') {
         this.router.navigate(['/dashboard']);

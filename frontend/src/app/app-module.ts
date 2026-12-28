@@ -14,7 +14,6 @@ import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatListModule } from '@angular/material/list';
 import { MatDialogModule } from '@angular/material/dialog';
 import { MatSortModule } from '@angular/material/sort';
-import { NgApexchartsModule } from 'ng-apexcharts';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatNativeDateModule } from '@angular/material/core';
 import { BrowserAnimationsModule, provideAnimations } from '@angular/platform-browser/animations';
@@ -31,7 +30,6 @@ registerLocaleData(localeEsAr, 'es-AR');
 import { App } from './app';
 import { GestionTrajesComponent } from './components/gestion-trajes/gestion-trajes.component';
 import { Login } from './components/login/login';
-import { Dashboard } from './components/dashboard/dashboard';
 import { GestionClientes } from './components/gestion-clientes/gestion-clientes';
 import { ListadoReservas } from './components/listado-reservas/listado-reservas';
 import { authInterceptor } from './helpers/auth-interceptor';
@@ -40,7 +38,6 @@ import { FormReserva } from './components/form-reserva/form-reserva';
 @NgModule({
   declarations: [
     App,
-    Dashboard,
     Login,
     GestionClientes,
     GestionTrajesComponent,
@@ -72,8 +69,7 @@ import { FormReserva } from './components/form-reserva/form-reserva';
     MatNativeDateModule,
     MatSlideToggleModule,
     MatTabsModule,
-    MatPaginatorModule,
-    NgApexchartsModule
+    MatPaginatorModule
   ],
   providers: [
     provideAnimations(), 

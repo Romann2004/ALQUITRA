@@ -199,6 +199,9 @@
           <mat-error *ngIf="trajeForm.get('cantidad')?.hasError('min')">
             La cantidad debe ser mayor a 0.
           </mat-error>
+          <mat-error *ngIf="trajeForm.get('cantidad')?.hasError('pattern') && !trajeForm.get('cantidad')?.hasError('min')">
+            La cantidad debe ser un número entero.
+          </mat-error>
         </mat-form-field>
 
         <mat-form-field appearance="outline">
@@ -239,7 +242,11 @@
 
       <div class="disponibilidad-layout">
         <div class="calendar-wrapper">
-          <mat-calendar #calendar [dateClass]="dateClass()"></mat-calendar>
+          <div class="referencias">
+            <span><i class="referencia parcial"></i> Quedan unidades</span>
+            <span><i class="referencia completo"></i> Sin unidades</span>
+          </div>
+          <mat-calendar #calendar [dateClass]="claseDelDia"></mat-calendar>
         </div>
 
         <div class="legend-wrapper" *ngIf="calendar">
@@ -250,7 +257,7 @@
               <div class="legend-item" *ngFor="let r of reservasMes">
                 <div class="legend-client">
                   <mat-icon class="legend-icon">person</mat-icon>
-                  {{ r.cliente?.nombre || r.Cliente?.nombre || 'Desconocido' }}
+                  {{ r.Cliente?.nombre || 'Desconocido' }}
                 </div>
                 <div class="legend-details">
                   <span class="legend-qty"><strong>{{ r.cantidad }}</strong> uni.</span>

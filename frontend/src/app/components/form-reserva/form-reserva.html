@@ -38,6 +38,9 @@
       <mat-error *ngIf="form.get('cantidad')?.hasError('min')">
         Debe alquilar al menos 1 unidad.
       </mat-error>
+      <mat-error *ngIf="form.get('cantidad')?.hasError('pattern') && !form.get('cantidad')?.hasError('min')">
+        Tiene que ser un número entero.
+      </mat-error>
     </mat-form-field>
 
     <mat-form-field appearance="outline" class="full-width" *ngIf="data && !esTerminal">

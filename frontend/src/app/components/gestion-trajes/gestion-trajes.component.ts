@@ -3,10 +3,10 @@ import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators }
 import { MatTableDataSource } from '@angular/material/table';
 import { MatSort } from '@angular/material/sort';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
-import { MatCalendarCellCssClasses } from '@angular/material/datepicker';
 import { Observable } from 'rxjs';
 import { startWith, map } from 'rxjs/operators';
 import { TalleTraje, Traje } from '../../models/traje.model';
+import { estadoDelDia, ReservaOcupada, reservasDelMes } from '../../models/disponibilidad.util';
 import { TrajeService } from '../../services/traje.service';
 import { AlertService } from '../../services/alert.service';
 import { CatalogoService, ElementoCatalogo, TipoCatalogo } from '../../services/catalogo.service';
@@ -71,13 +71,7 @@ export class GestionTrajesComponent implements OnInit {
   ];
 
   trajeSeleccionado: Traje | null = null;
-  reservasDisponibilidad: Array<{
-    fechaRetiro: string;
-    fechaDevolucion: string;
-    cantidad: number;
-    cliente?: { nombre: string };
-    Cliente?: { nombre: string };
-  }> = [];
+  reservasDisponibilidad: ReservaOcupada[] = [];
 
   fechaActual = new Date();
 
@@ -94,7 +88,7 @@ export class GestionTrajesComponent implements OnInit {
       categoria: ['', [Validators.required, this.enCatalogo('categorias')]],
       talle: ['', Validators.required],
       color: ['', [Validators.required, this.enCatalogo('colores')]],
-      cantidad: [1, [Validators.required, Validators.min(1)]],
+      cantidad: [1, [Validators.required, Validators.min(1), Validators.pattern(/^[0-9]+$/)]],
       precioAlquilerBase: ['', [Validators.required, Validators.min(1)]],
     });
   }
@@ -335,23 +329,12 @@ export class GestionTrajesComponent implements OnInit {
   // CALENDARIO DATECLASS Y MEDIDAS
   // ==========================================
 
-  dateClass() {
-    return (date: Date): MatCalendarCellCssClasses => {
-      const d = new Date(date);
-      d.setHours(0, 0, 0, 0);
-
-      const isReserved = this.reservasDisponibilidad.some(r => {
-        // Al agregar T00:00:00 forzamos a que se interprete en la zona horaria local
-        const fInicio = new Date(r.fechaRetiro + 'T00:00:00');
-        const fFin = new Date(r.fechaDevolucion + 'T00:00:00');
-        fInicio.setHours(0, 0, 0, 0);
-        fFin.setHours(0, 0, 0, 0);
-        return d >= fInicio && d <= fFin;
-      });
-
-      return isReserved ? 'reserved-date' : '';
-    };
-  }
+  // Amarillo si quedan unidades, rojo si no queda ninguna
+  claseDelDia = (fecha: Date, vista: string): string => {
+    if (vista !== 'month') return '';
+    const estado = estadoDelDia(fecha, this.reservasDisponibilidad, this.trajeSeleccionado?.cantidad ?? 0);
+    return estado === 'libre' ? '' : `dia-${estado}`;
+  };
 
   dialogRefNuevoElemento?: MatDialogRef<unknown>;
 
@@ -444,24 +427,8 @@ export class GestionTrajesComponent implements OnInit {
     });
   }
 
-  getReservasDelMes(activeDate: Date | null) {
-    if (!activeDate || !this.reservasDisponibilidad) return [];
-
-    const year = activeDate.getFullYear();
-    const month = activeDate.getMonth();
-
-    return this.reservasDisponibilidad.filter(r => {
-      const fInicio = new Date(r.fechaRetiro + 'T00:00:00');
-      const fFin = new Date(r.fechaDevolucion + 'T00:00:00');
-
-      // Chequear si la reserva toca el mes activo
-      const inicioEnMes = fInicio.getFullYear() === year && fInicio.getMonth() === month;
-      const finEnMes = fFin.getFullYear() === year && fFin.getMonth() === month;
-      const cruzaMes = fInicio.getFullYear() <= year && fInicio.getMonth() < month &&
-        fFin.getFullYear() >= year && fFin.getMonth() > month;
-
-      return inicioEnMes || finEnMes || cruzaMes;
-    });
+  getReservasDelMes(mes: Date): ReservaOcupada[] {
+    return reservasDelMes(mes, this.reservasDisponibilidad);
   }
 
   mostrarMensaje(mensaje: string, esError: boolean = false) {

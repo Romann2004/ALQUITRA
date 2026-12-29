@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import { Op } from 'sequelize';
 import { postReserva } from '../../../src/controllers/ReservaController';
 import Reserva from '../../../src/models/Reserva';
 import Cliente from '../../../src/models/Cliente';
@@ -104,12 +105,32 @@ describe('postReserva', () => {
         await esperarRechazo({}, 'Stock insuficiente para la fecha 18/08/2026. Solo quedan 1 unidades disponibles.');
     });
 
-    // El día de la devolución las unidades ya cuentan como libres.
-    test('debería aceptar un retiro el mismo día en que se devuelven las unidades', async () => {
+    // El día de la devolución las unidades siguen ocupadas.
+    test('debería rechazar un retiro el mismo día en que se devuelven las unidades', async () => {
         reservasSpy.mockResolvedValue([{ fechaRetiro: '2026-08-10', fechaDevolucion: '2026-08-15', cantidad: 3 }]);
+        await esperarRechazo({}, 'Stock insuficiente para la fecha 15/08/2026. Solo quedan 0 unidades disponibles.');
+    });
+
+    test('debería rechazar una devolución el mismo día en que otro cliente retira', async () => {
+        reservasSpy.mockResolvedValue([{ fechaRetiro: '2026-08-20', fechaDevolucion: '2026-08-25', cantidad: 3 }]);
+        await esperarRechazo({}, 'Stock insuficiente para la fecha 20/08/2026. Solo quedan 0 unidades disponibles.');
+    });
+
+    test('debería aceptar un retiro al día siguiente de la devolución', async () => {
+        reservasSpy.mockResolvedValue([{ fechaRetiro: '2026-08-10', fechaDevolucion: '2026-08-14', cantidad: 3 }]);
         await postReserva(pedido(), mockResponse());
         expect(createSpy).toHaveBeenCalled();
     });
+
+    test('debería buscar también las reservas que solo comparten el primer o el último día', async () => {
+        await postReserva(pedido(), mockResponse());
+        const { where } = reservasSpy.mock.calls[0][0];
+        expect(where.fechaRetiro).toEqual({ [Op.lte]: '2026-08-20' });
+        expect(where.fechaDevolucion).toEqual({ [Op.gte]: '2026-08-15' });
+    });
+
+    test.each([0, -2, 1.5, 'dos'])('debería rechazar la cantidad %p', (cantidad) =>
+        esperarRechazo({ cantidad }, 'La cantidad debe ser un número entero de 1 o más.'));
 
     // --- CASO 5: Traje o cliente que no se pueden usar ---
     test('debería rechazar un traje inexistente o dado de baja', async () => {

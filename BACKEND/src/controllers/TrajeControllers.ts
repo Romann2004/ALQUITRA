@@ -6,6 +6,7 @@ import { Log } from '../models/Log';
 import { EstadoTraje, EstadoReserva } from '../models/Enums';
 import { Op } from 'sequelize';
 import { validarCatalogos } from '../utils/catalogos';
+import { validarCantidad } from '../utils/cantidad';
 
 export const crearTraje = async (req: Request, res: Response) => {
     try {
@@ -31,6 +32,9 @@ export const crearTraje = async (req: Request, res: Response) => {
                 msg: `El código '${codigoEtiqueta}' ya se encuentra registrado en un traje activo.`
             });
         }
+
+        const errorCantidad = validarCantidad(cantidad ?? 1);
+        if (errorCantidad) return res.status(400).json({ ok: false, msg: errorCantidad });
 
         const { error: errorCatalogo, valores } = await validarCatalogos({ categoria: categoria ?? null, color: color ?? null });
         if (errorCatalogo) return res.status(400).json({ ok: false, msg: errorCatalogo });
@@ -176,16 +180,20 @@ export const actualizarTraje = async (req: Request, res: Response) => {
             });
         }
 
-        const cantidadNormalizada = Number(cantidad ?? 1);
-
         const traje = await Traje.findByPk(id);
         if (!traje) return res.status(404).json({ mensaje: 'Traje no encontrado' });
+
+        // Si no viene la cantidad, se conserva la que tiene
+        if (cantidad !== undefined) {
+            const errorCantidad = validarCantidad(cantidad);
+            if (errorCantidad) return res.status(400).json({ ok: false, msg: errorCantidad });
+        }
 
         const { error: errorCatalogo, valores } = await validarCatalogos({ categoria, color });
         if (errorCatalogo) return res.status(400).json({ ok: false, msg: errorCatalogo });
 
         // Actualizamos en Postgre
-        await traje.update({ codigoEtiqueta, talle, ...valores, cantidad: cantidadNormalizada, precioAlquilerBase });
+        await traje.update({ codigoEtiqueta, talle, ...valores, cantidad: cantidad === undefined ? undefined : Number(cantidad), precioAlquilerBase });
 
         //Registramos el Log en Mongo
         await Log.create({
@@ -218,6 +226,9 @@ export const actualizarParcialTraje = async (req: Request, res: Response) => {
         if (Object.keys(cambios).length === 0) {
             return res.status(400).json({ ok: false, mensaje: 'No se envió ningún campo editable.' });
         }
+        const errorCantidad = 'cantidad' in cambios ? validarCantidad(cambios.cantidad) : null;
+        if (errorCantidad) return res.status(400).json({ ok: false, msg: errorCantidad });
+
         const { error: errorCatalogo, valores } = await validarCatalogos(cambios);
         if (errorCatalogo) return res.status(400).json({ ok: false, msg: errorCatalogo });
 

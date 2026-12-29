@@ -101,6 +101,17 @@ describe('crearTraje', () => {
         });
     });
 
+    test.each([0, -1, 2.5])('debería responder 400 con la cantidad %p', async (cantidad) => {
+        const guardar = jest.spyOn(Traje, 'create');
+        const res = mockResponse();
+
+        await crearTraje({ body: { codigoEtiqueta: 'A', categoria: 'Gala', color: 'Rojo', cantidad } } as Request, res);
+
+        expect(guardar).not.toHaveBeenCalled();
+        expect(res.json).toHaveBeenCalledWith({ ok: false, msg: 'La cantidad debe ser un número entero de 1 o más.' });
+        expect(res.status).toHaveBeenCalledWith(400);
+    });
+
     // --- Color o categoría fuera del catálogo ---
     test('debería responder 400 si el color no está en la lista', async () => {
         jest.spyOn(Color, 'findOne').mockResolvedValue(null);

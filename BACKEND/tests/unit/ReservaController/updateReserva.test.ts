@@ -85,6 +85,9 @@ describe('updateReserva', () => {
     });
 
     // --- CASO 3: Validaciones ---
+    test.each([0, -2, 1.5])('debería rechazar la cantidad %p', (cantidad) =>
+        esperarRechazo({ cantidad }, 'La cantidad debe ser un número entero de 1 o más.'));
+
     test('debería rechazar una seña negativa', () =>
         esperarRechazo({ senia: -50 }, 'La seña no puede ser negativa.'));
 
@@ -121,6 +124,15 @@ describe('updateReserva', () => {
         await updateReserva(pedido({ fechaDevolucion: '2026-08-27', cantidad: 3 }), mockResponse());
 
         expect(updateMock).toHaveBeenCalledWith({ fechaDevolucion: '2026-08-27' });
+    });
+
+    test('debería rechazar una extensión hasta el día en que otro cliente retira', async () => {
+        reservaCon({ estado: 'RETIRADO', fechaDevolucionPactada: '2026-08-20' });
+        findAllSpy.mockResolvedValue([{ fechaRetiro: '2026-08-22', fechaDevolucion: '2026-08-25', cantidad: 3 }]);
+        await esperarRechazo(
+            { fechaDevolucion: '2026-08-22' },
+            'Stock insuficiente para la fecha 22/08/2026. Solo quedan 0 unidades disponibles.'
+        );
     });
 
     test('debería rechazar una extensión de más de 7 días', async () => {

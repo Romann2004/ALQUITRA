@@ -7,13 +7,17 @@ import Cliente from "../models/Cliente";
 import { EstadoReserva, EstadoTraje } from "../models/Enums";
 import { aFechaISO, hoyArgentina, normalizarFechaSoloDia, sumarDias } from "../utils/fechas";
 import { ESTADOS_TERMINALES, esTransicionValida } from "../utils/estadosReserva";
+import { validarCantidad } from "../utils/cantidad";
 
 export const postReserva = async (req: Request, res: Response) => {
   const { fechaRetiro, fechaDevolucion, senia, clienteId, trajeId, cantidad } = req.body;
-  const cantidadReservada = cantidad ? Number(cantidad) : 1; // Por defecto 1
+  const cantidadReservada = Number(cantidad ?? 1); // Por defecto 1
 
   try {
     // 1. Validaciones
+    const errorCantidad = validarCantidad(cantidad ?? 1);
+    if (errorCantidad) return res.status(400).json({ msg: errorCantidad });
+
     const errorSenia = validarSenia(senia);
     if (errorSenia) return res.status(400).json({ msg: errorSenia });
 
@@ -183,9 +187,12 @@ export const updateReserva = async (req: Request, res: Response) => {
     }
 
     const oldTrajeId = reserva.get('trajeId') as number;
-    const cantidadFinal = cantidad ? Number(cantidad) : reserva.get('cantidad');
+    const cantidadFinal = Number(cantidad ?? reserva.get('cantidad'));
 
     // 1. Validaciones extraídas
+    const errorCantidad = validarCantidad(cantidad ?? cantidadFinal);
+    if (errorCantidad) return res.status(400).json({ msg: errorCantidad });
+
     const errorSenia = validarSenia(senia);
     if (errorSenia) return res.status(400).json({ msg: errorSenia });
 
@@ -400,15 +407,16 @@ const validarSuperposicionGrupal = async (
   }
   const stockTotal = traje.cantidad;
 
-  // Buscamos todas las reservas activas de este traje que choquen con estas fechas
+  // Buscamos todas las reservas activas de este traje que choquen con estas fechas.
+  // El día de la devolución cuenta como ocupado: el traje se vuelve a entregar desde el siguiente.
   const whereClause: any = {
     trajeId,
     estado: {
       [Op.notIn]: ESTADOS_TERMINALES,
     },
     activo: true, // Respetamos el borrado lógico
-    fechaRetiro: { [Op.lt]: aFechaISO(fechaDevolucion) },
-    fechaDevolucion: { [Op.gt]: aFechaISO(fechaRetiro) },
+    fechaRetiro: { [Op.lte]: aFechaISO(fechaDevolucion) },
+    fechaDevolucion: { [Op.gte]: aFechaISO(fechaRetiro) },
   };
   
   // Si estamos editando, omitimos la reserva actual en la búsqueda
@@ -427,7 +435,7 @@ const validarSuperposicionGrupal = async (
   let inicio = normalizarFechaSoloDia(fechaRetiro);
   let fin = normalizarFechaSoloDia(fechaDevolucion);
 
-  for (let d = new Date(inicio); d < fin; d.setDate(d.getDate() + 1)) {
+  for (let d = new Date(inicio); d <= fin; d.setDate(d.getDate() + 1)) {
     let ocupadosHoy = 0;
 
     // Sumamos cuántas unidades están retenidas justo este día
@@ -435,7 +443,7 @@ const validarSuperposicionGrupal = async (
       const resInicio = normalizarFechaSoloDia((res as any).fechaRetiro);
       const resFin = normalizarFechaSoloDia((res as any).fechaDevolucion);
       
-      if (d >= resInicio && d < resFin) {
+      if (d >= resInicio && d <= resFin) {
         ocupadosHoy += (res as any).cantidad;
       }
     }

@@ -119,10 +119,31 @@ table {
   font-style: italic;
 }
 
-::ng-deep .reserved-date .mat-calendar-body-cell-content {
-  background-color: #ef4444 !important;
+::ng-deep .dia-parcial .mat-calendar-body-cell-content,
+.referencia.parcial {
+  background-color: #facc15 !important;
+  color: #1e293b !important;
+}
+
+::ng-deep .dia-completo .mat-calendar-body-cell-content,
+.referencia.completo {
+  background-color: #dc2626 !important;
   color: white !important;
-  border-radius: 50% !important;
+}
+
+.referencias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 0 8px;
+  font-size: 0.85rem;
+}
+
+.referencia {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
 }
 
 .table-medidas {

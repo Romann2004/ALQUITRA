@@ -280,39 +280,39 @@
     </mat-dialog-actions>
   </ng-template>
 
-  <!-- DIALOG DE MEDIDAS -->
+  <!-- TABLA DE TALLES -->
   <ng-template #medidasDialog>
-    <h2 mat-dialog-title>Tabla de Medidas</h2>
+    <h2 mat-dialog-title class="titulo-con-cierre">
+      <span>Tabla de talles <small>(en cm)</small></span>
+      <button mat-icon-button mat-dialog-close type="button" aria-label="Cerrar">
+        <mat-icon>close</mat-icon>
+      </button>
+    </h2>
     <mat-dialog-content>
-      <table mat-table [dataSource]="tablaMedidas" class="w-100 table-medidas">
-        <ng-container matColumnDef="talle">
-          <th mat-header-cell *matHeaderCellDef> Talle </th>
-          <td mat-cell *matCellDef="let m"> <strong>{{m.talle}}</strong> </td>
-        </ng-container>
-        <ng-container matColumnDef="pecho">
-          <th mat-header-cell *matHeaderCellDef> Pecho (cm) </th>
-          <td mat-cell *matCellDef="let m"> {{m.pecho}} </td>
-        </ng-container>
-        <ng-container matColumnDef="cintura">
-          <th mat-header-cell *matHeaderCellDef> Cintura (cm) </th>
-          <td mat-cell *matCellDef="let m"> {{m.cintura}} </td>
-        </ng-container>
-        <ng-container matColumnDef="cadera">
-          <th mat-header-cell *matHeaderCellDef> Cadera (cm) </th>
-          <td mat-cell *matCellDef="let m"> {{m.cadera}} </td>
-        </ng-container>
-        <ng-container matColumnDef="largo">
-          <th mat-header-cell *matHeaderCellDef> Largo (cm) </th>
-          <td mat-cell *matCellDef="let m"> {{m.largo}} </td>
-        </ng-container>
-
-        <tr mat-header-row *matHeaderRowDef="['talle','pecho','cintura','cadera','largo']"></tr>
-        <tr mat-row *matRowDef="let row; columns: ['talle','pecho','cintura','cadera','largo'];"></tr>
+      <table class="tabla-talles">
+        <thead>
+          <tr>
+            <th>Talle</th>
+            <th>Pecho</th>
+            <th>Cintura</th>
+            <th>Cadera</th>
+            <th>Largo</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let m of tablaMedidas">
+            <th><span class="talle">{{ m.talle }}</span></th>
+            <td>{{ m.pecho }}</td>
+            <td>{{ m.cintura }}</td>
+            <td>{{ m.cadera }}</td>
+            <td>{{ m.largo }}</td>
+          </tr>
+        </tbody>
       </table>
     </mat-dialog-content>
 
     <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close>Cerrar</button>
+      <button mat-button mat-dialog-close type="button">Cerrar</button>
     </mat-dialog-actions>
   </ng-template>
 

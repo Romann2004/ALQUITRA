@@ -1,5 +1,8 @@
 // frontend/src/app/app.ts
-import { Component, OnInit, signal, ViewChild, TemplateRef } from '@angular/core';
+import { Component, inject, OnInit, signal, ViewChild, TemplateRef } from '@angular/core';
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs';
 import { AuthService } from './services/auth.service';
 import { MatDialog } from '@angular/material/dialog'; // 1. Importamos el servicio de modales
 
@@ -16,6 +19,13 @@ export class App implements OnInit {
   mostrarMenu: boolean = false;
   isDarkMode: boolean = false; 
   protected readonly title = signal('frontend');
+
+  // En el celular el menú queda oculto y se abre por encima. Mismo corte que en styles.css.
+  protected readonly esCelular = toSignal(
+    inject(BreakpointObserver).observe('(max-width: 767.98px)').pipe(map((estado) => estado.matches)),
+    { initialValue: false }
+  );
+  protected readonly menuAbierto = signal(false);
   
   constructor(
     private authService: AuthService,

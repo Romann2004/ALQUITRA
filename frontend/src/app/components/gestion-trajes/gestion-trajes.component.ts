@@ -395,7 +395,7 @@ export class GestionTrajesComponent implements OnInit {
 
   abrirTablaMedidas() {
     this.dialog.open(this.medidasDialog, {
-      width: '600px',
+      width: '520px',
       backdropClass: 'blur-backdrop',
       autoFocus: false,
     });

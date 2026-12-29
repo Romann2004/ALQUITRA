@@ -1,7 +1,15 @@
 <div *ngIf="mostrarMenu; else vistaPublica" class="wrapper-sistema">
+  <header class="barra-celular" *ngIf="esCelular()">
+    <button mat-icon-button (click)="menuAbierto.set(true)" aria-label="Abrir el menú">
+      <mat-icon>menu</mat-icon>
+    </button>
+    <span class="brand-text">ALQUITRA</span>
+  </header>
+
   <mat-sidenav-container class="premium-sidenav-container">
     
-    <mat-sidenav mode="side" opened class="sidenav premium-sidenav">
+    <mat-sidenav [mode]="esCelular() ? 'over' : 'side'" [opened]="!esCelular() || menuAbierto()"
+      (closedStart)="menuAbierto.set(false)" class="sidenav premium-sidenav">
       
       <div class="sidenav-wrapper">
         
@@ -13,7 +21,7 @@
         </div>
 
         <div class="sidenav-menu">
-          <mat-nav-list>
+          <mat-nav-list (click)="menuAbierto.set(false)">
             <a mat-list-item routerLink="/dashboard" routerLinkActive="active-menu-item">
               <mat-icon matListItemIcon>dashboard</mat-icon> 
               <span matListItemTitle class="menu-text">Dashboard</span>

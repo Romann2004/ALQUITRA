@@ -1,5 +1,6 @@
 .wrapper-sistema {
   height: 100vh;
+  height: 100dvh; /* en el celular descuenta la barra del navegador */
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -8,7 +9,7 @@
 
 .premium-sidenav-container {
   flex: 1;
-  height: 100%; 
+  min-height: 0;
   width: 100%;
   background-color: transparent;
 }
@@ -128,4 +129,26 @@
 .main-content {
   padding: 0;
   background-color: transparent; 
+}
+
+/* --- BARRA SUPERIOR (solo en el celular) --- */
+.barra-celular {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 56px;
+  flex-shrink: 0;
+  padding: 0 4px;
+  background-color: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+:host-context(html.dark-theme) .barra-celular {
+  background-color: #1e293b;
+  border-color: #334155;
+}
+
+:host-context(html.dark-theme) .barra-celular .brand-text,
+:host-context(html.dark-theme) .barra-celular mat-icon {
+  color: #f8fafc;
 }

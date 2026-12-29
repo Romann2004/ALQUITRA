@@ -15,3 +15,11 @@ td.mat-cell {
   gap: 8px;
   align-items: center;
 }
+
+/* En el celular se ven al abrir el cliente */
+@media (max-width: 767.98px) {
+  .mat-column-id,
+  .mat-column-email {
+    display: none;
+  }
+}

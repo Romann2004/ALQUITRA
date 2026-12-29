@@ -26,7 +26,7 @@
 /* Grilla de Tarjetas Métricas */
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
   gap: 24px;
   margin-bottom: 32px;
 }
@@ -69,12 +69,12 @@ mat-icon { font-size: 28px; width: 28px; height: 28px; }
 /* Estructura Split (Dos Columnas Asimétricas) */
 .dashboard-split-layout {
   display: grid;
-  grid-template-columns: 1.5fr 1.1fr;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.1fr);
   gap: 24px;
   align-items: start;
 }
 @media (max-width: 1024px) {
-  .dashboard-split-layout { grid-template-columns: 1fr; }
+  .dashboard-split-layout { grid-template-columns: minmax(0, 1fr); }
 }
 
 .dashboard-card {
@@ -212,3 +212,13 @@ mat-icon { font-size: 28px; width: 28px; height: 28px; }
 
 .modal-actions { margin-top: 24px; display: flex; justify-content: flex-end; }
 .action-confirm-btn { border-radius: 10px !important; font-weight: 600; padding: 0 20px !important; background-color: #4f46e5 !important; }
+
+@media (max-width: 767.98px) {
+  .dashboard-container { padding: 16px; }
+  .dashboard-header { margin-bottom: 16px; }
+  .dashboard-header h1 { font-size: 1.5rem; }
+  .dashboard-header .subtitle { font-size: 0.875rem; }
+  .stats-grid { gap: 12px; margin-bottom: 16px; }
+  .stats-grid mat-card-content { padding: 14px 16px !important; }
+  .dashboard-card { padding: 16px; }
+}

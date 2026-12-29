@@ -1,6 +1,6 @@
 # Pruebas unitarias del backend
 
-26 archivos y 190 pruebas. No necesitan Docker ni `.env`: la base está simulada y las variables de prueba salen de `tests/entorno.ts`.
+29 archivos y 275 pruebas. No necesitan Docker ni `.env`: la base está simulada y las variables de prueba salen de `tests/entorno.ts`.
 
 ## 1. Cómo correrlas
 
@@ -25,12 +25,13 @@ Un archivo por función, agrupados por módulo dentro de `tests/unit/`.
 | AuthoControllers | Registro y login: contraseña cifrada, mismo mensaje si falla el usuario o la contraseña |
 | ClienteController | Alta con DNI o email repetido, edición, baja lógica y listado sin inactivos |
 | TrajeController | Alta, filtros, edición solo de campos permitidos y baja bloqueada con reservas en curso |
+| CatalogoController | Alta, repetidos, reactivación y baja de categorías y colores, bloqueada si están en uso |
 | ReservaController | Seña, fechas, superposición, stock y cambios de estado |
 | DashboardController | Totales, histórico mensual, últimas reservas y clientes frecuentes |
 | middlewares | Sesión ausente, mal formada, vencida y válida |
 | rutas | Ninguna ruta privada responde sin sesión |
 | jobs | Revisión diaria de reservas |
-| utils | Fechas a las 21 h, el día 1 y a fin de mes, y estados de reserva |
+| utils | Fechas a las 21 h, el día 1 y a fin de mes, estados de reserva, cantidades y catálogos |
 
 ## 4. Decisiones técnicas importantes (para quien mantenga estos tests)
 

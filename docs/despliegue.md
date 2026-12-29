@@ -55,7 +55,11 @@ La revisión diaria de reservas está programada a las 03:05 UTC. En el plan gra
 
 ## Rama que se publica
 
-Mientras dura la etapa 1, los dos proyectos publican `etapa-1-base`. Al aprobar el merge se cambia a `main`.
+Desde el merge de la etapa 1, los dos proyectos tienen que publicar `main` (**Settings → Environments → Production → Branch Tracking**). Así, aprobar un merge publica el código nuevo.
+
+## Cambios en las tablas
+
+Si la versión nueva trae una migración, `npm run migrar` se corre contra Supabase **antes** del merge, con los pasos 3 y 4 de la sección 3. No se vuelven a correr `datos-prueba` ni `crear-usuario`. La etapa 2 trae la `002`: sin ella, la pantalla de trajes no funciona.
 
 ## Control después de publicar
 

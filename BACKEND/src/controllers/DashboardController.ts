@@ -9,13 +9,13 @@ import { aFechaISO, hoyArgentina } from '../utils/fechas';
 
 export const getDashboardStats = async (req: Request, res: Response) => {
 try {
-        const [total, disponibles, alquilados] = await Promise.all([
-            Traje.count({ 
+        // Todo se cuenta en unidades: un traje cargado con cantidad 6 son 6 unidades.
+        const [total, alquilados] = await Promise.all([
+            Traje.sum('cantidad', { 
                 where: {
                     estado: { [Op.ne]: EstadoTraje.BAJA } // Excluimos las Bajas del conteo total
                 }
-             }), 
-            Traje.count({ where: { estado: EstadoTraje.DISPONIBLE } }), 
+             }).then(val => Number(val) || 0), 
             Reserva.sum('cantidad', {
                 where: { 
                     estado: EstadoReserva.RETIRADO,
@@ -101,9 +101,8 @@ try {
             ok: true,
             stats: {
                 totalTrajes: total,
-                disponibles,
-                alquilados,
-                otros: total - (disponibles + alquilados)
+                disponibles: Math.max(0, total - alquilados),
+                alquilados
             },
             historico: {
                 categorias: [...historicoMap.keys()].map((mes) => nombresMeses[Number(mes.slice(5)) - 1]),

@@ -1,7 +1,6 @@
 // frontend/src/app/app.ts
 import { Component, OnInit, signal, ViewChild, TemplateRef } from '@angular/core';
 import { AuthService } from './services/auth.service';
-import { Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog'; // 1. Importamos el servicio de modales
 
 @Component({
@@ -20,7 +19,6 @@ export class App implements OnInit {
   
   constructor(
     private authService: AuthService,
-    private router: Router,
     private dialog: MatDialog // 3. Inyectamos el servicio en el constructor
   ) {}
 
@@ -34,12 +32,9 @@ export class App implements OnInit {
     this.authService.isLoggedIn$.subscribe(res => {
       this.mostrarMenu = res;
 
-      if (!res) {
-        this.dialog.closeAll(); // si la sesión venció con un formulario abierto
-        this.router.navigate(['/login']);
-      } else if (this.router.url === '/login' || this.router.url === '/') {
-        this.router.navigate(['/dashboard']);
-      }
+      // Acá no se redirige. Al abrir o recargar lo resuelven las guardas de las rutas, y al
+      // cerrar la sesión, AuthService. Navegar también desde acá pisaba la página pedida.
+      if (!res) this.dialog.closeAll(); // si la sesión venció con un formulario abierto
     });
   }
 

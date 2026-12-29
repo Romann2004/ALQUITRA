@@ -17,6 +17,7 @@ import { MatSortModule } from '@angular/material/sort';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatNativeDateModule } from '@angular/material/core';
 import { BrowserAnimationsModule, provideAnimations } from '@angular/platform-browser/animations';
+import { OVERLAY_DEFAULT_CONFIG } from '@angular/cdk/overlay';
 import { NgModule, LOCALE_ID, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { HTTP_INTERCEPTORS, HttpClientModule } from '@angular/common/http';
@@ -75,6 +76,9 @@ import { FormReserva } from './components/form-reserva/form-reserva';
     provideAnimations(), 
     provideBrowserGlobalErrorListeners(), 
     { provide: HTTP_INTERCEPTORS, useClass: authInterceptor, multi: true },
+    // Por defecto, Material abre las ventanas en la capa superior del navegador, que tapa
+    // todo lo demás. Sin eso vale el z-index, y los avisos se ven delante (ver styles.css).
+    { provide: OVERLAY_DEFAULT_CONFIG, useValue: { usePopover: false } },
     { provide: LOCALE_ID, useValue: 'es-AR' },
     { provide: MAT_DATE_LOCALE, useValue: 'es-AR' }
   ],

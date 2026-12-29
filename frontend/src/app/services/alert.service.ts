@@ -11,12 +11,8 @@ export class AlertService {
     toast: true,
     position: 'top',
     showConfirmButton: false,
-    timer: 3500,
+    showCloseButton: true,
     timerProgressBar: true,
-    didOpen: (toast) => {
-      toast.addEventListener('mouseenter', Swal.stopTimer)
-      toast.addEventListener('mouseleave', Swal.resumeTimer)
-    }
   });
 
   constructor() { }
@@ -25,7 +21,8 @@ export class AlertService {
   mostrarExito(mensaje: string) {
     this.toast.fire({
       icon: 'success',
-      title: mensaje
+      title: mensaje,
+      timer: 3500
     });
   }
 
@@ -33,7 +30,8 @@ export class AlertService {
   mostrarError(mensaje: string) {
     this.toast.fire({
       icon: 'error',
-      title: mensaje
+      title: mensaje,
+      timer: 6000 // más tiempo: suele haber algo para corregir
     });
   }
 

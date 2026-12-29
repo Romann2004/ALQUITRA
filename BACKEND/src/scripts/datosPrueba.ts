@@ -3,6 +3,7 @@
 import { sequelize } from '../config/db';
 import Cliente from '../models/Cliente';
 import { Traje } from '../models/Traje';
+import { Categoria } from '../models/Catalogos';
 import Reserva from '../models/Reserva';
 import { EstadoReserva, EstadoTraje } from '../models/Enums';
 import { aFechaISO, hoyArgentina, sumarDias } from '../utils/fechas';
@@ -55,6 +56,11 @@ const cargar = async () => {
 
     const hoy = hoyArgentina();
     await sequelize.transaction(async (transaction) => {
+        // Los colores de prueba ya vienen con la migración; las categorías, no todas.
+        await Categoria.bulkCreate(
+            [...new Set(trajes.map(([, categoria]) => categoria))].map((nombre) => ({ nombre })),
+            { transaction, ignoreDuplicates: true }
+        );
         const trajesCreados = await Traje.bulkCreate(
             trajes.map(([codigoEtiqueta, categoria, color, talle, cantidad, precioAlquilerBase]) => ({
                 codigoEtiqueta, categoria, color, talle, cantidad, precioAlquilerBase,

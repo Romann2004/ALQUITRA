@@ -16,6 +16,8 @@ const RUTAS_PRIVADAS: [Metodo, string][] = [
     ['put', '/api/clientes/1'], ['patch', '/api/clientes/1'], ['delete', '/api/clientes/1'],
     ['get', '/api/reservas'], ['post', '/api/reservas'], ['put', '/api/reservas/1'],
     ['patch', '/api/reservas/1/estado'], ['delete', '/api/reservas/1'],
+    ['get', '/api/categorias'], ['post', '/api/categorias'], ['delete', '/api/categorias/1'],
+    ['get', '/api/colores'], ['post', '/api/colores'], ['delete', '/api/colores/1'],
     ['get', '/api/una-ruta-que-no-existe'],
 ];
 

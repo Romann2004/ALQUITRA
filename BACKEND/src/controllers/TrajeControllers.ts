@@ -5,6 +5,7 @@ import Cliente from '../models/Cliente';
 import { Log } from '../models/Log';
 import { EstadoTraje, EstadoReserva } from '../models/Enums';
 import { Op } from 'sequelize';
+import { validarCatalogos } from '../utils/catalogos';
 
 export const crearTraje = async (req: Request, res: Response) => {
     try {
@@ -31,12 +32,15 @@ export const crearTraje = async (req: Request, res: Response) => {
             });
         }
 
+        const { error: errorCatalogo, valores } = await validarCatalogos({ categoria: categoria ?? null, color: color ?? null });
+        if (errorCatalogo) return res.status(400).json({ ok: false, msg: errorCatalogo });
+
         // Creamos el registro en PostgreSQL usando Sequelize
         const nuevoTraje = await Traje.create({
             codigoEtiqueta,
             talle,
-            color,
-            categoria,
+            color: valores.color!,
+            categoria: valores.categoria!,
             cantidad: cantidadNormalizada,
             precioAlquilerBase,
             estado: EstadoTraje.DISPONIBLE // Por defecto nace disponible
@@ -177,8 +181,11 @@ export const actualizarTraje = async (req: Request, res: Response) => {
         const traje = await Traje.findByPk(id);
         if (!traje) return res.status(404).json({ mensaje: 'Traje no encontrado' });
 
+        const { error: errorCatalogo, valores } = await validarCatalogos({ categoria, color });
+        if (errorCatalogo) return res.status(400).json({ ok: false, msg: errorCatalogo });
+
         // Actualizamos en Postgre
-        await traje.update({ codigoEtiqueta, talle, color, categoria, cantidad: cantidadNormalizada, precioAlquilerBase });
+        await traje.update({ codigoEtiqueta, talle, ...valores, cantidad: cantidadNormalizada, precioAlquilerBase });
 
         //Registramos el Log en Mongo
         await Log.create({
@@ -211,7 +218,10 @@ export const actualizarParcialTraje = async (req: Request, res: Response) => {
         if (Object.keys(cambios).length === 0) {
             return res.status(400).json({ ok: false, mensaje: 'No se envió ningún campo editable.' });
         }
-        await traje.update(cambios);
+        const { error: errorCatalogo, valores } = await validarCatalogos(cambios);
+        if (errorCatalogo) return res.status(400).json({ ok: false, msg: errorCatalogo });
+
+        await traje.update({ ...cambios, ...valores });
 
         await Log.create({
             accion: 'ACTUALIZAR_PARCIAL_TRAJE',

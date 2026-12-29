@@ -1,52 +1,17 @@
 import { ChangeDetectorRef, Component, OnInit, TemplateRef, ViewChild } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatSort } from '@angular/material/sort';
-import { MatDialog } from '@angular/material/dialog';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatCalendarCellCssClasses } from '@angular/material/datepicker';
 import { Observable } from 'rxjs';
 import { startWith, map } from 'rxjs/operators';
 import { TalleTraje, Traje } from '../../models/traje.model';
 import { TrajeService } from '../../services/traje.service';
 import { AlertService } from '../../services/alert.service';
-import Swal from 'sweetalert2';
+import { CatalogoService, ElementoCatalogo, TipoCatalogo } from '../../services/catalogo.service';
 
-interface ColorOption {
-  nombre: string;
-  hex: string;
-}
-
-const COLORES_BASE: ColorOption[] = [
-  { nombre: 'Negro', hex: '#000000' },
-  { nombre: 'Blanco', hex: '#FFFFFF' },
-  { nombre: 'Gris', hex: '#808080' },
-  { nombre: 'Gris Oscuro', hex: '#404040' },
-  { nombre: 'Gris Claro', hex: '#D3D3D3' },
-  { nombre: 'Azul', hex: '#0000FF' },
-  { nombre: 'Azul Marino', hex: '#000080' },
-  { nombre: 'Celeste', hex: '#87CEEB' },
-  { nombre: 'Rojo', hex: '#FF0000' },
-  { nombre: 'Bordeaux', hex: '#800000' },
-  { nombre: 'Vino', hex: '#880000' },
-  { nombre: 'Chocolate', hex: '#d2b48c' },
-  { nombre: 'Caqui', hex: '#c3b091' },
-  { nombre: 'Beige', hex: '#f5f5dc' },
-  { nombre: 'Crema', hex: '#fffdd0' },
-  { nombre: 'Verde', hex: '#008000' },
-  { nombre: 'Verde Oliva', hex: '#808000' },
-  { nombre: 'Amarillo', hex: '#FFFF00' },
-  { nombre: 'Naranja', hex: '#FFA500' },
-  { nombre: 'Marrón', hex: '#8B4513' },
-  { nombre: 'Beige', hex: '#F5F5DC' },
-  { nombre: 'Rosa', hex: '#FFC0CB' },
-  { nombre: 'Violeta', hex: '#EE82EE' },
-  { nombre: 'Turquesa', hex: '#40E0D0' },
-  { nombre: 'Fucsia', hex: '#FF00FF' },
-  { nombre: 'Damasco', hex: '#FFD8B1' },
-  { nombre: "Dorado", hex: "#FFD700" },
-  { nombre: "Plateado", hex: "#C0C0C0" },
-  { nombre: "Bronce", hex: "#CD7F32" },
-]; interface MedidaTalle {
+interface MedidaTalle {
   talle: TalleTraje | string;
   pecho: string;
   cintura: string;
@@ -64,8 +29,8 @@ export class GestionTrajesComponent implements OnInit {
   @ViewChild('trajeDialog') trajeDialog!: TemplateRef<any>;
   @ViewChild('disponibilidadDialog') disponibilidadDialog!: TemplateRef<any>;
   @ViewChild('medidasDialog') medidasDialog!: TemplateRef<any>;
-  @ViewChild('nuevaCategoriaDialog') nuevaCategoriaDialog!: TemplateRef<any>;
-  @ViewChild('eliminarCategoriaDialog') eliminarCategoriaDialog!: TemplateRef<any>;
+  @ViewChild('nuevoElementoDialog') nuevoElementoDialog!: TemplateRef<any>;
+  @ViewChild('eliminarElementoDialog') eliminarElementoDialog!: TemplateRef<any>;
   @ViewChild(MatSort) sort!: MatSort;
 
   trajes: Traje[] = [];
@@ -86,17 +51,15 @@ export class GestionTrajesComponent implements OnInit {
   modoEdicion = false;
   trajeIdEnEdicion: number | null = null;
 
-  // Variables para inputs dinámicos
-  nuevaCategoria = '';
-  nuevoColor = '';
-
-  // Arreglos de selección
-  categoriasDisponibles: string[] = [];
-  coloresDisponibles: ColorOption[] = [...COLORES_BASE];
+  // Listas que vienen de la base
+  catalogos: Record<TipoCatalogo, ElementoCatalogo[]> = { categorias: [], colores: [] };
+  tipoCatalogo: TipoCatalogo = 'categorias'; // cuál se está editando
+  nuevoNombre = '';
+  nuevoHex = '#4f46e5';
   tallesDisponibles = Object.values(TalleTraje);
 
-  filteredCategorias!: Observable<string[]>;
-  filteredColores!: Observable<ColorOption[]>;
+  filteredCategorias!: Observable<ElementoCatalogo[]>;
+  filteredColores!: Observable<ElementoCatalogo[]>;
 
   tablaMedidas: MedidaTalle[] = [
     { talle: 'XS', pecho: '84-88', cintura: '68-72', cadera: '84-88', largo: '68-70' },
@@ -122,63 +85,67 @@ export class GestionTrajesComponent implements OnInit {
     private fb: FormBuilder,
     private trajeService: TrajeService,
     private alertService: AlertService,
+    private catalogoService: CatalogoService,
     private dialog: MatDialog,
     private cdr: ChangeDetectorRef
   ) {
     this.trajeForm = this.fb.group({
       codigoEtiqueta: ['', Validators.required],
-      categoria: ['', [Validators.required, Validators.pattern(/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/)]],
+      categoria: ['', [Validators.required, this.enCatalogo('categorias')]],
       talle: ['', Validators.required],
-      color: ['', Validators.required],
+      color: ['', [Validators.required, this.enCatalogo('colores')]],
       cantidad: [1, [Validators.required, Validators.min(1)]],
       precioAlquilerBase: ['', [Validators.required, Validators.min(1)]],
     });
   }
 
   ngOnInit(): void {
-    this.inicializarListas();
+    this.cargarCatalogo('categorias');
+    this.cargarCatalogo('colores');
     this.configurarFiltro();
     this.cargarTrajes();
     this.configurarAutocompletado();
     this.configurarGeneracionCodigo();
   }
 
-  inicializarListas() {
-    const catGuardadas = localStorage.getItem('categoriasTrajes');
+  cargarCatalogo(tipo: TipoCatalogo) {
+    this.catalogoService.listar(tipo).subscribe({
+      next: (lista) => {
+        this.catalogos[tipo] = lista;
+        this.controlDe(tipo).updateValueAndValidity(); // vuelve a filtrar y a validar
+        this.cdr.markForCheck();
+      },
+      error: (err) => this.mostrarMensaje(err.error?.msg || 'No se pudo cargar la lista.', true),
+    });
+  }
 
-    this.categoriasDisponibles = catGuardadas
-      ? JSON.parse(catGuardadas)
-      : ['De competencia', 'De entrenamiento', 'Gala'];
+  private controlDe(tipo: TipoCatalogo): AbstractControl {
+    return this.trajeForm.get(tipo === 'categorias' ? 'categoria' : 'color')!;
+  }
 
-    this.coloresDisponibles = [...COLORES_BASE];
+  private enCatalogo(tipo: TipoCatalogo) {
+    return (control: AbstractControl): ValidationErrors | null => {
+      const valor = String(control.value ?? '').trim().toLowerCase();
+      if (!valor || this.catalogos[tipo].some((e) => e.nombre.toLowerCase() === valor)) return null;
+      return { fueraDeLista: true };
+    };
   }
 
   configurarAutocompletado() {
-    this.filteredCategorias = this.trajeForm.get('categoria')!.valueChanges.pipe(
-      startWith(''),
-      map(value => this._filter(value, this.categoriasDisponibles))
-    );
-    this.filteredColores = this.trajeForm.get('color')!.valueChanges.pipe(
-      startWith(''),
-      map(value => {
-        const nombre = typeof value === 'string' ? value : '';
-        return nombre ? this._filterColors(nombre) : this.coloresDisponibles.slice();
-      })
-    );
+    const filtrar = (tipo: TipoCatalogo) =>
+      this.controlDe(tipo).valueChanges.pipe(
+        startWith(''),
+        map((valor) => this.filtrarCatalogo(valor, this.catalogos[tipo]))
+      );
+    this.filteredCategorias = filtrar('categorias');
+    this.filteredColores = filtrar('colores');
   }
 
-  private _filter(value: string, list: string[]): string[] {
-    const filterValue = value ? value.toLowerCase() : '';
-    const esSeleccionValida = list.some(option => option.toLowerCase() === filterValue);
-    if (esSeleccionValida) return list;
-    return list.filter(option => option.toLowerCase().includes(filterValue));
-  }
-
-  private _filterColors(value: string): ColorOption[] {
-    const filterValue = value ? value.toLowerCase() : '';
-    const esSeleccionValida = this.coloresDisponibles.some(option => option.nombre.toLowerCase() === filterValue);
-    if (esSeleccionValida) return this.coloresDisponibles;
-    return this.coloresDisponibles.filter(option => option.nombre.toLowerCase().includes(filterValue));
+  private filtrarCatalogo(valor: string | null, lista: ElementoCatalogo[]): ElementoCatalogo[] {
+    const texto = (valor || '').trim().toLowerCase();
+    // Con una opción ya elegida se muestra la lista completa, para poder cambiarla.
+    if (lista.some((e) => e.nombre.toLowerCase() === texto)) return lista;
+    return lista.filter((e) => e.nombre.toLowerCase().includes(texto));
   }
 
   configurarGeneracionCodigo() {
@@ -292,8 +259,6 @@ export class GestionTrajesComponent implements OnInit {
       return;
     }
 
-    this.guardarValoresDinamicos();
-
     const datosTraje = {
       ...this.trajeForm.getRawValue(),
       cantidad: Number(this.trajeForm.get('cantidad')?.value ?? 1),
@@ -363,8 +328,6 @@ export class GestionTrajesComponent implements OnInit {
     });
     this.modoEdicion = false;
     this.trajeIdEnEdicion = null;
-    this.nuevaCategoria = '';
-    this.nuevoColor = '';
     this.fechaActual = new Date();
   }
 
@@ -390,79 +353,61 @@ export class GestionTrajesComponent implements OnInit {
     };
   }
 
-  guardarValoresDinamicos() {
-    const cat = this.trajeForm.get('categoria')?.value;
-    const col = this.trajeForm.get('color')?.value;
+  dialogRefNuevoElemento?: MatDialogRef<unknown>;
 
-    if (cat && !this.categoriasDisponibles.some(c => c.toLowerCase() === cat.toLowerCase())) {
-      this.categoriasDisponibles.push(cat);
-      localStorage.setItem('categoriasTrajes', JSON.stringify(this.categoriasDisponibles.filter(c => !['Smokings', 'Gala', 'Casual'].includes(c))));
-    }
-
-    if (col && !this.coloresDisponibles.some(c => c.nombre.toLowerCase() === col.toLowerCase())) {
-      const nuevoColor = { nombre: col, hex: '#cccccc' };
-      this.coloresDisponibles.push(nuevoColor);
-      const colsToSave = this.coloresDisponibles.filter(c => !COLORES_BASE.some(cb => cb.nombre === c.nombre));
-      localStorage.setItem('coloresTrajesFull', JSON.stringify(colsToSave));
-    }
-  }
-
-  dialogRefNuevaCat: any;
-  dialogRefEliminarCat: any;
-
-  abrirModalNuevaCategoria() {
-    this.dialogRefNuevaCat = this.dialog.open(this.nuevaCategoriaDialog, {
+  abrirNuevoElemento(tipo: TipoCatalogo) {
+    this.tipoCatalogo = tipo;
+    this.nuevoNombre = '';
+    this.nuevoHex = '#4f46e5';
+    this.dialogRefNuevoElemento = this.dialog.open(this.nuevoElementoDialog, {
       width: '400px',
       backdropClass: 'blur-backdrop',
-      autoFocus: false
     });
   }
 
-  guardarNuevaCategoria(value: string) {
-    const cat = value.trim();
-    if (!cat) {
-      this.mostrarMensaje('Debes escribir una categoría', true);
-      return;
-    }
-    if (!/^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$/.test(cat)) {
-      this.mostrarMensaje('Solo se permiten letras y espacios', true);
-      return;
-    }
-    if (this.categoriasDisponibles.some(c => c.toLowerCase() === cat.toLowerCase())) {
-      this.mostrarMensaje('Esa categoría ya existe', true);
+  guardarNuevoElemento() {
+    const tipo = this.tipoCatalogo;
+    const nombre = this.nuevoNombre.trim();
+    if (!/^[\p{L}\s]{1,50}$/u.test(nombre)) {
+      this.mostrarMensaje('Escribí un nombre con letras y espacios.', true);
       return;
     }
 
-    this.categoriasDisponibles.push(cat);
-    localStorage.setItem('categoriasTrajes', JSON.stringify(this.categoriasDisponibles));
-
-    this.trajeForm.patchValue({ categoria: cat });
-    this.alertService.mostrarExito('Categoría añadida');
-    this.trajeForm.get('categoria')?.updateValueAndValidity();
-
-    if (this.dialogRefNuevaCat) {
-      this.dialogRefNuevaCat.close();
-    }
-  }
-
-  abrirModalEliminarCategoria() {
-    this.dialogRefEliminarCat = this.dialog.open(this.eliminarCategoriaDialog, {
-      width: '400px',
-      backdropClass: 'blur-backdrop',
-      autoFocus: false
+    const elemento = tipo === 'colores' ? { nombre, hex: this.nuevoHex } : { nombre };
+    this.catalogoService.crear(tipo, elemento).subscribe({
+      next: (creado) => {
+        this.catalogos[tipo] = [...this.catalogos[tipo], creado].sort((a, b) => a.nombre.localeCompare(b.nombre));
+        this.controlDe(tipo).setValue(creado.nombre); // queda elegido en el traje
+        this.mostrarMensaje(tipo === 'colores' ? 'Color agregado' : 'Categoría agregada');
+        this.dialogRefNuevoElemento?.close();
+        this.cdr.markForCheck();
+      },
+      error: (err) => this.mostrarMensaje(err.error?.msg || 'No se pudo guardar.', true),
     });
   }
 
-  eliminarCategoria(cat: string) {
-    this.categoriasDisponibles = this.categoriasDisponibles.filter(c => c !== cat);
-    localStorage.setItem('categoriasTrajes', JSON.stringify(this.categoriasDisponibles));
+  abrirEliminarElemento(tipo: TipoCatalogo) {
+    this.tipoCatalogo = tipo;
+    this.dialog.open(this.eliminarElementoDialog, {
+      width: '400px',
+      backdropClass: 'blur-backdrop',
+      autoFocus: false,
+    });
+  }
 
-    if (this.trajeForm.get('categoria')?.value === cat) {
-      this.trajeForm.patchValue({ categoria: '' });
-    }
-
-    this.trajeForm.get('categoria')?.updateValueAndValidity();
-    this.alertService.mostrarExito('Categoría eliminada');
+  eliminarElemento(elemento: ElementoCatalogo) {
+    const tipo = this.tipoCatalogo;
+    this.catalogoService.eliminar(tipo, elemento.id).subscribe({
+      next: () => {
+        this.catalogos[tipo] = this.catalogos[tipo].filter((e) => e.id !== elemento.id);
+        const control = this.controlDe(tipo);
+        if (control.value === elemento.nombre) control.setValue('');
+        else control.updateValueAndValidity();
+        this.mostrarMensaje(tipo === 'colores' ? 'Color eliminado' : 'Categoría eliminada');
+        this.cdr.markForCheck();
+      },
+      error: (err) => this.mostrarMensaje(err.error?.msg || 'No se pudo eliminar.', true),
+    });
   }
 
   abrirTablaMedidas() {

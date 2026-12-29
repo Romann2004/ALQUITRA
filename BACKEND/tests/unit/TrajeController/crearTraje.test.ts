@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { crearTraje } from '../../../src/controllers/TrajeControllers';
 import { Traje } from '../../../src/models/Traje';
 import { Log } from '../../../src/models/Log';
+import { Categoria, Color } from '../../../src/models/Catalogos';
 import { EstadoTraje } from '../../../src/models/Enums';
 
 const mockResponse = () => {
@@ -17,6 +18,9 @@ describe('crearTraje', () => {
 
     beforeEach(() => {
         logCreateSpy = jest.spyOn(Log, 'create').mockResolvedValue({} as any);
+        // Por defecto, la categoría y el color están en el catálogo
+        jest.spyOn(Categoria, 'findOne').mockResolvedValue({ nombre: 'Gala', activo: true } as any);
+        jest.spyOn(Color, 'findOne').mockResolvedValue({ nombre: 'Rojo', activo: true } as any);
         // Por defecto, el código de etiqueta está libre
         jest.spyOn(Traje, 'findOne').mockResolvedValue(null);
     });
@@ -37,8 +41,8 @@ describe('crearTraje', () => {
             body: {
                 codigoEtiqueta: 'ABC123',
                 talle: 'M',
-                color: 'Negro',
-                categoria: 'Smoking',
+                color: 'Rojo',
+                categoria: 'Gala',
                 precioAlquilerBase: 100,
             },
         } as Request;
@@ -49,8 +53,8 @@ describe('crearTraje', () => {
         expect(createSpy).toHaveBeenCalledWith({
             codigoEtiqueta: 'ABC123',
             talle: 'M',
-            color: 'Negro',
-            categoria: 'Smoking',
+            color: 'Rojo',
+            categoria: 'Gala',
             cantidad: 1, // valor por defecto si no se envía
             precioAlquilerBase: 100,
             estado: EstadoTraje.DISPONIBLE,
@@ -84,7 +88,7 @@ describe('crearTraje', () => {
         createSpy = jest.spyOn(Traje, 'create').mockRejectedValue(new Error('codigoEtiqueta ya existe'));
 
         const req = {
-            body: { codigoEtiqueta: 'ABC123', talle: 'M', color: 'Negro', categoria: 'Smoking', precioAlquilerBase: 100 },
+            body: { codigoEtiqueta: 'ABC123', talle: 'M', color: 'Rojo', categoria: 'Gala', precioAlquilerBase: 100 },
         } as Request;
         const res = mockResponse();
 
@@ -95,5 +99,17 @@ describe('crearTraje', () => {
             ok: false,
             msg: 'Error al crear el traje',
         });
+    });
+
+    // --- Color o categoría fuera del catálogo ---
+    test('debería responder 400 si el color no está en la lista', async () => {
+        jest.spyOn(Color, 'findOne').mockResolvedValue(null);
+        const guardar = jest.spyOn(Traje, 'create');
+        const res = mockResponse();
+
+        await crearTraje({ body: { codigoEtiqueta: 'ABC123', categoria: 'Gala', color: 'Lila' } } as Request, res);
+
+        expect(guardar).not.toHaveBeenCalled();
+        expect(res.status).toHaveBeenCalledWith(400);
     });
 });

@@ -238,3 +238,44 @@ table {
     width: 100%;
   }
 }
+
+/* Categorías y colores */
+.selector-color {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.selector-color input {
+  width: 64px;
+  height: 44px;
+  padding: 2px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.catalogo-fila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 0;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.catalogo-nombre {
+  flex: 1;
+}
+
+.catalogo-vacio {
+  color: #64748b;
+  padding: 8px 0;
+}
+
+.muestra-color {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  border: 1px solid #cbd5e1;
+}

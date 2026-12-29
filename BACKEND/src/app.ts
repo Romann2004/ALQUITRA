@@ -12,6 +12,7 @@ import authRoutes from './routes/AuthRoutes';
 import dashboardRoutes from './routes/DashboardRoutes';
 import routerClientes from './routes/ClienteRoutes';
 import ReservaRoutes from './routes/ReservaRoutes';
+import { categoriasRoutes, coloresRoutes } from './routes/CatalogoRoutes';
 
 // Este archivo solo arma la aplicación: es lo que usan Vercel y las pruebas.
 // En local, el puerto y la tarea diaria los maneja arranque.ts.
@@ -47,5 +48,7 @@ app.use('/api/trajes', TrajeRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/clientes', routerClientes);
 app.use('/api/reservas', ReservaRoutes);
+app.use('/api/categorias', categoriasRoutes);
+app.use('/api/colores', coloresRoutes);
 
 export default app;

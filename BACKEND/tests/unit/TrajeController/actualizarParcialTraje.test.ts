@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { actualizarParcialTraje } from '../../../src/controllers/TrajeControllers';
 import { Traje } from '../../../src/models/Traje';
 import { Log } from '../../../src/models/Log';
+import { Categoria, Color } from '../../../src/models/Catalogos';
 
 const mockResponse = () => {
     const res: any = {};
@@ -16,6 +17,9 @@ describe('actualizarParcialTraje', () => {
 
     beforeEach(() => {
         logCreateSpy = jest.spyOn(Log, 'create').mockResolvedValue({} as any);
+        // Por defecto, la categoría y el color están en el catálogo
+        jest.spyOn(Categoria, 'findOne').mockResolvedValue({ nombre: 'Gala', activo: true } as any);
+        jest.spyOn(Color, 'findOne').mockResolvedValue({ nombre: 'Rojo', activo: true } as any);
     });
 
     afterEach(() => {
@@ -82,5 +86,30 @@ describe('actualizarParcialTraje', () => {
 
         expect(res.status).toHaveBeenCalledWith(500);
         expect(res.json).toHaveBeenCalledWith({ ok: false, error: 'Error al actualizar parcialmente' });
+    });
+
+    test.each([0, -1, 2.5])('debería responder 400 con la cantidad %p', async (cantidad) => {
+        const guardar = jest.fn();
+        jest.spyOn(Traje, 'findByPk').mockResolvedValue({ id: 1, update: guardar } as any);
+        const res = mockResponse();
+
+        await actualizarParcialTraje({ params: { id: '1' }, body: { cantidad } } as unknown as Request, res);
+
+        expect(guardar).not.toHaveBeenCalled();
+        expect(res.json).toHaveBeenCalledWith({ ok: false, msg: 'La cantidad debe ser un número entero de 1 o más.' });
+        expect(res.status).toHaveBeenCalledWith(400);
+    });
+
+    // --- Color o categoría fuera del catálogo ---
+    test('debería responder 400 si el color no está en la lista', async () => {
+        jest.spyOn(Color, 'findOne').mockResolvedValue(null);
+        const guardar = jest.fn();
+        jest.spyOn(Traje, 'findByPk').mockResolvedValue({ id: 1, update: guardar } as any);
+        const res = mockResponse();
+
+        await actualizarParcialTraje({ params: { id: '1' }, body: { color: 'Lila' } } as unknown as Request, res);
+
+        expect(guardar).not.toHaveBeenCalled();
+        expect(res.status).toHaveBeenCalledWith(400);
     });
 });

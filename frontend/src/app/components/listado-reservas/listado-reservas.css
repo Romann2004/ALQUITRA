@@ -43,3 +43,11 @@ table {
 .cancelado_a_tiempo { background-color: #f44336; }  /* Rojo */
 .cancelado_fuera_de_tiempo { background-color: #b71c1c; } /* Rojo oscuro */
 .trajes_perdidos { background-color: #212121; } /* Negro/gris muy oscuro */
+
+/* En el celular se ven al abrir la reserva */
+@media (max-width: 767.98px) {
+    .mat-column-cantidad,
+    .mat-column-senia {
+        display: none;
+    }
+}

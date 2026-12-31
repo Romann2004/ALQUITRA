@@ -13,7 +13,7 @@ const mockResponse = () => {
 };
 
 describe('getDashboardStats', () => {
-    let trajeCountSpy: jest.SpyInstance;
+    let trajeSumSpy: jest.SpyInstance;
     let reservaSumSpy: jest.SpyInstance;
     let reservaFindAllSpy: jest.SpyInstance;
     let clienteFindByPkSpy: jest.SpyInstance;
@@ -25,15 +25,12 @@ describe('getDashboardStats', () => {
 
     // --- CASO 1: Happy path completo ---
     // Cubre en un solo test todas las piezas del dashboard: los conteos de
-    // trajes (total/disponibles), las unidades alquiladas, el histórico mensual, las
+    // unidades (total, alquiladas y disponibles), el histórico mensual, las
     // últimas reservas, y el ranking de clientes fieles (incluyendo el
     // caso de un cliente que ya no existe -> "Cliente Anónimo").
     test('debería armar stats, histórico, últimas reservas y clientes fieles correctamente', async () => {
-        // Traje.count se llama 2 veces (total y disponibles). Las unidades
-        // alquiladas salen de sumar la cantidad de las reservas retiradas.
-        trajeCountSpy = jest.spyOn(Traje, 'count')
-            .mockResolvedValueOnce(10) // total
-            .mockResolvedValueOnce(4); // disponibles
+        // Las tarjetas cuentan unidades: las del inventario menos las de las reservas retiradas.
+        trajeSumSpy = jest.spyOn(Traje, 'sum').mockResolvedValue(10);
         reservaSumSpy = jest.spyOn(Reserva, 'sum').mockResolvedValue(3);
 
         jest.useFakeTimers({ now: new Date('2026-08-15T15:00:00Z'), doNotFake: ['nextTick', 'setImmediate'] });
@@ -66,7 +63,7 @@ describe('getDashboardStats', () => {
 
         await getDashboardStats(req, res);
 
-        expect(trajeCountSpy).toHaveBeenCalledTimes(2);
+        expect(trajeSumSpy).toHaveBeenCalledWith('cantidad', { where: { estado: { [Op.ne]: 'Baja' } } });
         expect(reservaSumSpy).toHaveBeenCalledTimes(1);
         expect(reservaFindAllSpy).toHaveBeenCalledTimes(3);
 
@@ -74,12 +71,10 @@ describe('getDashboardStats', () => {
 
         expect(body.ok).toBe(true);
 
-        // otros = total - (disponibles + alquilados) = 10 - (4 + 3) = 3
         expect(body.stats).toEqual({
             totalTrajes: 10,
-            disponibles: 4,
+            disponibles: 7, // 10 - 3
             alquilados: 3,
-            otros: 3,
         });
 
         // El histórico cubre 6 meses (mes actual + 5 anteriores) y el mes
@@ -100,8 +95,8 @@ describe('getDashboardStats', () => {
     // Si no hay reservas todavía, el ranking de clientes fieles debe
     // quedar vacío sin romper nada (no debería llamarse a Cliente.findByPk).
     test('debería devolver clientesFieles vacío si no hay reservas', async () => {
-        trajeCountSpy = jest.spyOn(Traje, 'count')
-            .mockResolvedValue(0);
+        // La suma de una tabla vacía es null
+        trajeSumSpy = jest.spyOn(Traje, 'sum').mockResolvedValue(null as any);
         reservaSumSpy = jest.spyOn(Reserva, 'sum').mockResolvedValue(0);
 
         reservaFindAllSpy = jest.spyOn(Reserva, 'findAll')
@@ -120,7 +115,7 @@ describe('getDashboardStats', () => {
 
         const body = (res.json as jest.Mock).mock.calls[0][0];
         expect(body.clientesFieles).toEqual([]);
-        expect(body.stats).toEqual({ totalTrajes: 0, disponibles: 0, alquilados: 0, otros: 0 });
+        expect(body.stats).toEqual({ totalTrajes: 0, disponibles: 0, alquilados: 0 });
     });
 
     // --- CASO 3: Límites de mes ---
@@ -129,7 +124,7 @@ describe('getDashboardStats', () => {
     // mismo mes de otro año no se mezclan.
     test('debería ubicar cada retiro en su mes el último día del mes a la noche', async () => {
         jest.useFakeTimers({ now: new Date('2026-09-01T01:00:00Z'), doNotFake: ['nextTick', 'setImmediate'] });
-        jest.spyOn(Traje, 'count').mockResolvedValue(0 as any);
+        jest.spyOn(Traje, 'sum').mockResolvedValue(0 as any);
         jest.spyOn(Reserva, 'sum').mockResolvedValue(0);
         reservaFindAllSpy = jest.spyOn(Reserva, 'findAll')
             .mockResolvedValueOnce([
@@ -153,7 +148,7 @@ describe('getDashboardStats', () => {
     // Si cualquiera de las consultas falla, debe responder 500 sin filtrar
     // el detalle del error.
     test('debería responder 500 si ocurre un error inesperado', async () => {
-        trajeCountSpy = jest.spyOn(Traje, 'count').mockRejectedValue(new Error('DB caída'));
+        trajeSumSpy = jest.spyOn(Traje, 'sum').mockRejectedValue(new Error('DB caída'));
         jest.spyOn(Reserva, 'sum').mockResolvedValue(0);
 
         const req = {} as Request;

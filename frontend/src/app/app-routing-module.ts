@@ -2,12 +2,12 @@ import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { Login } from './components/login/login';
 import { GestionTrajesComponent } from './components/gestion-trajes/gestion-trajes.component';
-import { authGuard } from './guards/auth-guard';
+import { authGuard, sinSesionGuard } from './guards/auth-guard';
 import { GestionClientes } from './components/gestion-clientes/gestion-clientes';
 import { ListadoReservas } from './components/listado-reservas/listado-reservas';
 
 const routes: Routes = [
-  { path: 'login', component: Login },
+  { path: 'login', component: Login, canActivate: [sinSesionGuard] },
   {
     path: 'dashboard',
     canActivate: [authGuard],
@@ -21,8 +21,8 @@ const routes: Routes = [
   { path: 'gestion-clientes', component: GestionClientes, canActivate: [authGuard] },
   { path: 'reservas', component: ListadoReservas, canActivate: [authGuard] },
   
-  { path: '', redirectTo: 'login', pathMatch: 'full' },
-  { path: '**', redirectTo: 'login' }
+  { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+  { path: '**', redirectTo: 'dashboard' }
 ];
 
 @NgModule({

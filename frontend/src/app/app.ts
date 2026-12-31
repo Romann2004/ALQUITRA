@@ -1,7 +1,9 @@
 // frontend/src/app/app.ts
-import { Component, OnInit, signal, ViewChild, TemplateRef } from '@angular/core';
+import { Component, inject, OnInit, signal, ViewChild, TemplateRef } from '@angular/core';
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs';
 import { AuthService } from './services/auth.service';
-import { Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog'; // 1. Importamos el servicio de modales
 
 @Component({
@@ -17,10 +19,16 @@ export class App implements OnInit {
   mostrarMenu: boolean = false;
   isDarkMode: boolean = false; 
   protected readonly title = signal('frontend');
+
+  // En el celular el menú queda oculto y se abre por encima. Mismo corte que en styles.css.
+  protected readonly esCelular = toSignal(
+    inject(BreakpointObserver).observe('(max-width: 767.98px)').pipe(map((estado) => estado.matches)),
+    { initialValue: false }
+  );
+  protected readonly menuAbierto = signal(false);
   
   constructor(
     private authService: AuthService,
-    private router: Router,
     private dialog: MatDialog // 3. Inyectamos el servicio en el constructor
   ) {}
 
@@ -34,12 +42,9 @@ export class App implements OnInit {
     this.authService.isLoggedIn$.subscribe(res => {
       this.mostrarMenu = res;
 
-      if (!res) {
-        this.dialog.closeAll(); // si la sesión venció con un formulario abierto
-        this.router.navigate(['/login']);
-      } else if (this.router.url === '/login' || this.router.url === '/') {
-        this.router.navigate(['/dashboard']);
-      }
+      // Acá no se redirige. Al abrir o recargar lo resuelven las guardas de las rutas, y al
+      // cerrar la sesión, AuthService. Navegar también desde acá pisaba la página pedida.
+      if (!res) this.dialog.closeAll(); // si la sesión venció con un formulario abierto
     });
   }
 

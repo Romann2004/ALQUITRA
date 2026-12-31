@@ -140,6 +140,12 @@ export class ListadoReservas implements OnInit {
     });
   }
 
+  // Las finalizadas se abren igual, pero el formulario las muestra en solo lectura.
+  abrirConDobleClic(event: Event, reserva: Reserva): void {
+    if ((event.target as HTMLElement).closest('button')) return;
+    this.editarReserva(reserva);
+  }
+
   eliminarReserva(id: number): void {
     this.alertService.confirmarAccion(
       'Eliminar reserva',

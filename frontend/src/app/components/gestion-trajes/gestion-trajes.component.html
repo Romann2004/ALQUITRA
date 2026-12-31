@@ -120,22 +120,22 @@
             <input type="text" matInput formControlName="categoria" [matAutocomplete]="autoCat"
               placeholder="Ej. Smoking">
             <mat-autocomplete #autoCat="matAutocomplete">
-              <mat-option *ngFor="let categoria of filteredCategorias | async" [value]="categoria">
-                {{ categoria }}
+              <mat-option *ngFor="let categoria of filteredCategorias | async" [value]="categoria.nombre">
+                {{ categoria.nombre }}
               </mat-option>
             </mat-autocomplete>
             <mat-error *ngIf="trajeForm.get('categoria')?.hasError('required')">
               La categoría es obligatoria.
             </mat-error>
-            <mat-error *ngIf="trajeForm.get('categoria')?.hasError('pattern')">
-              Solo se permiten letras y espacios.
+            <mat-error *ngIf="trajeForm.get('categoria')?.hasError('fueraDeLista')">
+              Elegila de la lista o agregala con +.
             </mat-error>
           </mat-form-field>
-          <button mat-icon-button color="accent" type="button" (click)="abrirModalNuevaCategoria()"
-            title="Añadir nueva categoría" style="margin-top: 4px;">
+          <button mat-icon-button color="accent" type="button" (click)="abrirNuevoElemento('categorias')"
+            title="Agregar categoría" style="margin-top: 4px;">
             <mat-icon>add</mat-icon>
           </button>
-          <button mat-icon-button color="warn" type="button" (click)="abrirModalEliminarCategoria()"
+          <button mat-icon-button color="warn" type="button" (click)="abrirEliminarElemento('categorias')"
             title="Eliminar categoría" style="margin-top: 4px;">
             <mat-icon>delete</mat-icon>
           </button>
@@ -176,7 +176,18 @@
             <mat-error *ngIf="trajeForm.get('color')?.hasError('required')">
               El color es obligatorio.
             </mat-error>
+            <mat-error *ngIf="trajeForm.get('color')?.hasError('fueraDeLista')">
+              Elegilo de la lista o agregalo con +.
+            </mat-error>
           </mat-form-field>
+          <button mat-icon-button color="accent" type="button" (click)="abrirNuevoElemento('colores')"
+            title="Agregar color" style="margin-top: 4px;">
+            <mat-icon>add</mat-icon>
+          </button>
+          <button mat-icon-button color="warn" type="button" (click)="abrirEliminarElemento('colores')"
+            title="Eliminar color" style="margin-top: 4px;">
+            <mat-icon>delete</mat-icon>
+          </button>
         </div>
 
         <mat-form-field appearance="outline">
@@ -187,6 +198,9 @@
           </mat-error>
           <mat-error *ngIf="trajeForm.get('cantidad')?.hasError('min')">
             La cantidad debe ser mayor a 0.
+          </mat-error>
+          <mat-error *ngIf="trajeForm.get('cantidad')?.hasError('pattern') && !trajeForm.get('cantidad')?.hasError('min')">
+            La cantidad debe ser un número entero.
           </mat-error>
         </mat-form-field>
 
@@ -228,7 +242,11 @@
 
       <div class="disponibilidad-layout">
         <div class="calendar-wrapper">
-          <mat-calendar #calendar [dateClass]="dateClass()"></mat-calendar>
+          <div class="referencias">
+            <span><i class="referencia parcial"></i> Quedan unidades</span>
+            <span><i class="referencia completo"></i> Sin unidades</span>
+          </div>
+          <mat-calendar #calendar [dateClass]="claseDelDia"></mat-calendar>
         </div>
 
         <div class="legend-wrapper" *ngIf="calendar">
@@ -239,7 +257,7 @@
               <div class="legend-item" *ngFor="let r of reservasMes">
                 <div class="legend-client">
                   <mat-icon class="legend-icon">person</mat-icon>
-                  {{ r.cliente?.nombre || r.Cliente?.nombre || 'Desconocido' }}
+                  {{ r.Cliente?.nombre || 'Desconocido' }}
                 </div>
                 <div class="legend-details">
                   <span class="legend-qty"><strong>{{ r.cantidad }}</strong> uni.</span>
@@ -262,68 +280,71 @@
     </mat-dialog-actions>
   </ng-template>
 
-  <!-- DIALOG DE MEDIDAS -->
+  <!-- TABLA DE TALLES -->
   <ng-template #medidasDialog>
-    <h2 mat-dialog-title>Tabla de Medidas</h2>
+    <h2 mat-dialog-title class="titulo-con-cierre">
+      <span>Tabla de talles <small>(en cm)</small></span>
+      <button mat-icon-button mat-dialog-close type="button" aria-label="Cerrar">
+        <mat-icon>close</mat-icon>
+      </button>
+    </h2>
     <mat-dialog-content>
-      <table mat-table [dataSource]="tablaMedidas" class="w-100 table-medidas">
-        <ng-container matColumnDef="talle">
-          <th mat-header-cell *matHeaderCellDef> Talle </th>
-          <td mat-cell *matCellDef="let m"> <strong>{{m.talle}}</strong> </td>
-        </ng-container>
-        <ng-container matColumnDef="pecho">
-          <th mat-header-cell *matHeaderCellDef> Pecho (cm) </th>
-          <td mat-cell *matCellDef="let m"> {{m.pecho}} </td>
-        </ng-container>
-        <ng-container matColumnDef="cintura">
-          <th mat-header-cell *matHeaderCellDef> Cintura (cm) </th>
-          <td mat-cell *matCellDef="let m"> {{m.cintura}} </td>
-        </ng-container>
-        <ng-container matColumnDef="cadera">
-          <th mat-header-cell *matHeaderCellDef> Cadera (cm) </th>
-          <td mat-cell *matCellDef="let m"> {{m.cadera}} </td>
-        </ng-container>
-        <ng-container matColumnDef="largo">
-          <th mat-header-cell *matHeaderCellDef> Largo (cm) </th>
-          <td mat-cell *matCellDef="let m"> {{m.largo}} </td>
-        </ng-container>
-
-        <tr mat-header-row *matHeaderRowDef="['talle','pecho','cintura','cadera','largo']"></tr>
-        <tr mat-row *matRowDef="let row; columns: ['talle','pecho','cintura','cadera','largo'];"></tr>
+      <table class="tabla-talles">
+        <thead>
+          <tr>
+            <th>Talle</th>
+            <th>Pecho</th>
+            <th>Cintura</th>
+            <th>Cadera</th>
+            <th>Largo</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let m of tablaMedidas">
+            <th><span class="talle">{{ m.talle }}</span></th>
+            <td>{{ m.pecho }}</td>
+            <td>{{ m.cintura }}</td>
+            <td>{{ m.cadera }}</td>
+            <td>{{ m.largo }}</td>
+          </tr>
+        </tbody>
       </table>
     </mat-dialog-content>
 
     <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close>Cerrar</button>
+      <button mat-button mat-dialog-close type="button">Cerrar</button>
     </mat-dialog-actions>
   </ng-template>
 
-  <!-- DIALOG NUEVA CATEGORÍA -->
-  <ng-template #nuevaCategoriaDialog>
-    <h2 mat-dialog-title>Nueva Categoría</h2>
+  <!-- NUEVA CATEGORÍA O COLOR -->
+  <ng-template #nuevoElementoDialog>
+    <h2 mat-dialog-title>{{ tipoCatalogo === 'colores' ? 'Nuevo color' : 'Nueva categoría' }}</h2>
     <mat-dialog-content>
-      <mat-form-field appearance="outline" class="w-100" style="margin-top: 10px;">
-        <mat-label>Nombre de la categoría</mat-label>
-        <input matInput #catInput placeholder="Ej. Frac Premium">
+      <mat-form-field appearance="outline" class="w-100">
+        <mat-label>Nombre</mat-label>
+        <input matInput [(ngModel)]="nuevoNombre" maxlength="50" (keyup.enter)="guardarNuevoElemento()"
+          [placeholder]="tipoCatalogo === 'colores' ? 'Ej. Verde Agua' : 'Ej. Frac Premium'">
       </mat-form-field>
+      <label *ngIf="tipoCatalogo === 'colores'" class="selector-color">
+        Tono
+        <input type="color" [(ngModel)]="nuevoHex">
+      </label>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button mat-dialog-close>Cancelar</button>
-      <button mat-flat-button color="accent" (click)="guardarNuevaCategoria(catInput.value)">Añadir</button>
+      <button mat-flat-button color="accent" (click)="guardarNuevoElemento()">Agregar</button>
     </mat-dialog-actions>
   </ng-template>
 
-  <!-- DIALOG ELIMINAR CATEGORÍA -->
-  <ng-template #eliminarCategoriaDialog>
-    <h2 mat-dialog-title>Eliminar Categoría</h2>
+  <!-- ELIMINAR CATEGORÍA O COLOR -->
+  <ng-template #eliminarElementoDialog>
+    <h2 mat-dialog-title>{{ tipoCatalogo === 'colores' ? 'Eliminar color' : 'Eliminar categoría' }}</h2>
     <mat-dialog-content>
-      <div *ngIf="categoriasDisponibles.length === 0" style="color: #64748b; padding: 8px 0;">
-        No hay categorías cargadas.
-      </div>
-      <div *ngFor="let cat of categoriasDisponibles"
-        style="display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #e2e8f0;">
-        <span>{{ cat }}</span>
-        <button mat-icon-button color="warn" type="button" title="Eliminar" (click)="eliminarCategoria(cat)">
+      <div *ngIf="catalogos[tipoCatalogo].length === 0" class="catalogo-vacio">La lista está vacía.</div>
+      <div *ngFor="let elemento of catalogos[tipoCatalogo]" class="catalogo-fila">
+        <span *ngIf="elemento.hex" class="muestra-color" [style.backgroundColor]="elemento.hex"></span>
+        <span class="catalogo-nombre">{{ elemento.nombre }}</span>
+        <button mat-icon-button color="warn" type="button" title="Eliminar" (click)="eliminarElemento(elemento)">
           <mat-icon>delete</mat-icon>
         </button>
       </div>
@@ -332,5 +353,6 @@
       <button mat-button mat-dialog-close>Cerrar</button>
     </mat-dialog-actions>
   </ng-template>
+
 
 </div>

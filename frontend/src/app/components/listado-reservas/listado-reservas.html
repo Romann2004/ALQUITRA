@@ -102,7 +102,7 @@
           </ng-container>
 
           <tr mat-header-row *matHeaderRowDef="displayedColumnsEnProceso"></tr>
-          <tr mat-row *matRowDef="let row; columns: displayedColumnsEnProceso;"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumnsEnProceso;" (dblclick)="abrirConDobleClic($event, row)"></tr>
 
           <tr class="mat-row" *matNoDataRow>
             <td class="mat-cell" colspan="8" style="padding: 20px; text-align: center; color: #64748b;">
@@ -190,7 +190,7 @@
           </ng-container>
 
           <tr mat-header-row *matHeaderRowDef="displayedColumnsFinalizadas"></tr>
-          <tr mat-row *matRowDef="let row; columns: displayedColumnsFinalizadas;"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumnsFinalizadas;" (dblclick)="abrirConDobleClic($event, row)"></tr>
 
           <tr class="mat-row" *matNoDataRow>
             <td class="mat-cell" colspan="8" style="padding: 20px; text-align: center; color: #64748b;">

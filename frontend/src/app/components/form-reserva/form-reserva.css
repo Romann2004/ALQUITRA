@@ -1,7 +1,4 @@
-/* Contenedor compacto y con scroll interno para que no se corte el formulario */
 .reservation-dialog-content {
-	max-height: none;
-	overflow: visible;
 	padding: 0 8px 0 8px;
 }
 

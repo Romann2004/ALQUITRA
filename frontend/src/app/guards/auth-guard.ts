@@ -9,8 +9,10 @@ export const authGuard: CanActivateFn = (route, state) => {
   if (token) {
     return true; // Puede pasar
   } else {
-    router.navigate(['/login']) // Lo devuelve al login
-    return false;
+    return router.createUrlTree(['/login']); // Lo devuelve al login
   }
 };
 
+// El login es solo para quien todavía no ingresó
+export const sinSesionGuard: CanActivateFn = () =>
+  sessionStorage.getItem('token') ? inject(Router).createUrlTree(['/dashboard']) : true;

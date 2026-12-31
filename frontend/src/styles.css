@@ -50,6 +50,12 @@ mat-card-title,
   box-sizing: border-box;
 }
 
+/* El botón de alta no se achica ni parte su texto */
+.premium-header > button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 /* Cabeceras unificadas */
 .premium-header {
   margin-bottom: 32px;
@@ -70,6 +76,7 @@ mat-card-title,
   justify-content: center;
   width: 56px;
   height: 56px;
+  flex-shrink: 0;
   border-radius: 12px;
 }
 
@@ -466,14 +473,34 @@ html.dark-theme .mat-mdc-option.mat-mdc-option-active {
   font-size: 12px !important;
 }
 
-/* Otorgamos aire y padding al cuerpo del formulario flotante para eliminar el scroll gris */
+/* El contenido de las ventanas se desplaza si no entra en la pantalla; el título y los
+   botones quedan siempre a la vista. Vale para todas: no repetirlo en cada componente. */
 .mat-mdc-dialog-container .mat-mdc-dialog-content {
   padding-top: 16px !important;
   padding-bottom: 16px !important;
   display: flex !important;
   flex-direction: column !important;
-  overflow-y: hidden !important;
-  /* Desactiva la barra vertical innecesaria */
+  overflow-y: auto !important;
+  max-height: min(65vh, calc(100dvh - 180px)) !important;
+}
+
+.mat-mdc-dialog-container .mat-mdc-dialog-content > * {
+  flex-shrink: 0;
+}
+
+/* Cancelar y Cerrar no se leían sobre el fondo oscuro */
+html.dark-theme .mat-mdc-dialog-actions .mat-mdc-button:not([disabled]) {
+  color: #cbd5e1 !important;
+}
+
+/* Tabla de talles. Va acá porque las ventanas se abren fuera del componente. */
+html.dark-theme .tabla-talles thead th,
+html.dark-theme .tabla-talles td {
+  color: #cbd5e1 !important;
+}
+
+html.dark-theme .tabla-talles tbody tr:nth-child(odd) > * {
+  background-color: #0f172a !important;
 }
 
 /* Fix para el texto invisible al dejar presionada una pestaña en modo oscuro */
@@ -608,4 +635,63 @@ html.dark-theme .total-registros strong {
   display: none !important;
   opacity: 0 !important;
   background: transparent !important;
+}
+
+/* ==========================================================================
+   CELULAR (menos de 768 px). El mismo corte está en app.ts, para el menú.
+   ========================================================================== */
+@media (max-width: 767.98px) {
+  .premium-container {
+    padding: 16px;
+  }
+
+  .premium-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  .premium-icon-box {
+    width: 44px;
+    height: 44px;
+  }
+
+  .premium-title h1 {
+    font-size: 1.5rem;
+  }
+
+  .premium-title p {
+    font-size: 0.875rem;
+  }
+
+  .premium-card {
+    padding: 0;
+    margin-bottom: 16px !important;
+  }
+
+  /* La tabla se desliza dentro de su recuadro, no la página entera */
+  .premium-table-wrapper th.mat-mdc-header-cell,
+  .premium-table-wrapper td.mat-mdc-cell {
+    white-space: nowrap;
+    padding: 0 12px;
+  }
+
+  .total-registros {
+    margin-top: 0;
+  }
+
+  .cdk-overlay-pane.mat-mdc-dialog-panel {
+    width: calc(100vw - 24px) !important;
+    max-width: calc(100vw - 24px) !important;
+  }
+
+  .mat-mdc-dialog-container .mat-mdc-dialog-content {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+  }
+
+  .mat-mdc-dialog-actions .mdc-button {
+    min-height: 44px;
+  }
 }

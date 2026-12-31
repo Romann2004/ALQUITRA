@@ -46,7 +46,7 @@ export class FormReserva implements OnInit {
     this.form = this.fb.group({
       clienteId: ['', Validators.required],
       trajeId: ['', Validators.required],
-      cantidad: [1, [Validators.required, Validators.min(1)]],
+      cantidad: [1, [Validators.required, Validators.min(1), Validators.pattern(/^[0-9]+$/)]],
       fechaRetiro: ['', Validators.required],
       fechaDevolucion: ['', Validators.required],
       senia: [0, [Validators.required, Validators.min(0)]],
